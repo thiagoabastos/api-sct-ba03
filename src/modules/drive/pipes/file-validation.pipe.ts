@@ -32,8 +32,8 @@ export class FileValidationPipe implements PipeTransform<
 
     const defaultMaxBytes =
       envMaxMb && !isNaN(envMaxMb) && envMaxMb > 0
-        ? envMaxMb * 1024 * 1024
-        : 25 * 1024 * 1024; // 25 MB padrão
+        ? Math.floor(envMaxMb * 1000 * 1000)
+        : Math.floor(4.3 * 1000 * 1000); // 4.3 MB padrão (compatível com limite de 4.5 MB da Vercel)
 
     this.maxSizeBytes = options?.maxSizeBytes ?? defaultMaxBytes;
     this.allowedMimeTypes = options?.allowedMimeTypes;
@@ -53,9 +53,9 @@ export class FileValidationPipe implements PipeTransform<
     }
 
     if (file.size > this.maxSizeBytes) {
-      const maxMb = Math.round(this.maxSizeBytes / (1024 * 1024));
+      const maxMb = Number((this.maxSizeBytes / (1000 * 1000)).toFixed(2));
       throw new BadRequestException(
-        `O arquivo excede o tamanho máximo permitido de ${maxMb}MB. Tamanho recebido: ${(file.size / (1024 * 1024)).toFixed(2)}MB.`,
+        `O arquivo excede o tamanho máximo permitido de ${maxMb}MB. Tamanho recebido: ${(file.size / (1000 * 1000)).toFixed(2)}MB.`,
       );
     }
 

@@ -56,11 +56,13 @@ Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocal
       const remetente =
         process.env.MAIL_FROM ?? 'SCT BA-03 <nao-responda@sctcircuito.com.br>';
 
-      const logoPath = path.resolve(
-        __dirname,
-        '../../assets/logo-sct-ba03.png',
-      );
-      const hasLogo = fs.existsSync(logoPath);
+      const candidatePaths = [
+        path.resolve(__dirname, '../../assets/logo-sct-ba03.png'),
+        path.resolve(process.cwd(), 'dist/assets/logo-sct-ba03.png'),
+        path.resolve(process.cwd(), 'src/assets/logo-sct-ba03.png'),
+      ];
+      const logoPath = candidatePaths.find((p) => fs.existsSync(p));
+      const hasLogo = Boolean(logoPath);
 
       const html = `
 <!DOCTYPE html>
@@ -106,7 +108,7 @@ Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocal
         to: destinatario,
         subject: assunto,
         html,
-        attachments: hasLogo
+        attachments: logoPath
           ? [
               {
                 filename: 'logo-sct-ba03.png',

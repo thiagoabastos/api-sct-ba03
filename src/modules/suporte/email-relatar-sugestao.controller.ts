@@ -41,8 +41,8 @@ export class EmailRelatarSugestaoController {
           'Formato de arquivo inválido. Apenas imagens .jpg, .jpeg e .png são permitidas.',
         );
       }
-      if (arquivo.size > 10 * 1024 * 1024) {
-        throw new BadRequestException('A imagem não pode ultrapassar 10MB.');
+      if (arquivo.size > Math.floor(4.3 * 1000 * 1000)) {
+        throw new BadRequestException('A imagem não pode ultrapassar 4.3MB.');
       }
     }
 
