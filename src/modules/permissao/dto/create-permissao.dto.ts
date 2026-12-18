@@ -1,4 +1,11 @@
-import { IsOptional, IsString, Matches, MaxLength, MinLength, IsNotEmpty } from 'class-validator';
+import {
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+  IsNotEmpty,
+} from 'class-validator';
 
 export class CreatePermissaoDto {
   @IsNotEmpty({ message: 'Nome é obrigatório' })

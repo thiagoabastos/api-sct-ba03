@@ -18,7 +18,7 @@ import { UpdateControleQualidadeDto } from './dto/update-controle-qualidade.dto'
 export class ControleQualidadeController {
   constructor(
     private readonly controleQualidadeService: ControleQualidadeService,
-  ) { }
+  ) {}
 
   @Post()
   @Permissao('controle_qualidade_criar')
@@ -27,7 +27,7 @@ export class ControleQualidadeController {
   }
 
   @Get()
-  @Permissao('controle_qualidade_listar')
+  @Permissao('controle_qualidade_ver')
   findAll(
     @Query('organizarCarroId') organizarCarroId?: string,
     @Query('motorista') motorista?: string,

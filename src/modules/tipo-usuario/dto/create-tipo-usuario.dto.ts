@@ -6,7 +6,7 @@ import {
   IsString,
   MaxLength,
   MinLength,
-  IsNotEmpty
+  IsNotEmpty,
 } from 'class-validator';
 
 export class CreateTipoUsuarioDto {
@@ -22,8 +22,8 @@ export class CreateTipoUsuarioDto {
   descricao?: string;
 
   @IsOptional()
-  @IsArray({ message: 'permissaoIds deve ser um array' })
+  @IsArray({ message: 'permissoesIds deve ser um array' })
   @ArrayMinSize(1, { message: 'Informe ao menos uma permissão' })
   @IsInt({ each: true, message: 'Cada permissaoId deve ser um número inteiro' })
-  permissaoIds?: number[];
+  permissoesIds?: number[];
 }

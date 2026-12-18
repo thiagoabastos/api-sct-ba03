@@ -42,7 +42,13 @@ export class TutorialService {
   }
 
   async findAll(filtros: TutorialFiltros = {}) {
-    const { titulo, tipoUsuarioId, page = 1, limit = 20 } = filtros;
+    const {
+      titulo,
+      tipoUsuarioId,
+      listagemTipoUsuarioId,
+      page = 1,
+      limit = 20,
+    } = filtros;
     const skip = (page - 1) * limit;
 
     const where: Record<string, unknown> = {};
@@ -51,7 +57,12 @@ export class TutorialService {
       where.titulo = { contains: titulo, mode: 'insensitive' };
     }
 
-    if (tipoUsuarioId) {
+    if (listagemTipoUsuarioId) {
+      where.OR = [
+        { tipoUsuarioId: listagemTipoUsuarioId },
+        { tipoUsuarioId: null },
+      ];
+    } else if (tipoUsuarioId) {
       where.tipoUsuarioId = tipoUsuarioId;
     }
 

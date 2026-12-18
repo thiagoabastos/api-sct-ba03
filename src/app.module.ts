@@ -20,10 +20,44 @@ import { ApanhaModule } from './modules/apanha/apanha.module';
 import { OrganizarCarroModule } from './modules/organizar-carro/organizar-carro.module';
 import { ControleQualidadeModule } from './modules/controle-qualidade/controle-qualidade.module';
 import { DocumentoModule } from './modules/documento/documento.module';
+import { MailModule } from './modules/mail/mail.module';
+import { ConfiguracaoGeralModule } from './modules/configuracao-geral/configuracao-geral.module';
+import { ChecklistModule } from './modules/checklist/checklist.module';
+import { RelatorioModule } from './modules/relatorio/relatorio.module';
+import { SuporteModule } from './modules/suporte/suporte.module';
+import { DriveModule } from './modules/drive/drive.module';
+import { ComplexoModule } from './modules/complexo/complexo.module';
 
 @Module({
-  imports: [AuthModule, CongregacaoModule, PermissaoModule, TipoUsuarioModule, UsuarioModule, PessoaModule, EmpresaModule, EventoModule, AuditorioModule, EventoTipoModule, ArranjoCongregacaoModule, FormaPagamentoModule, TutorialModule, NomeArranjoCongregacaoModule, PagamentoArranjoCongregacaoModule, ApanhaModule, OrganizarCarroModule, ControleQualidadeModule, DocumentoModule],
+  imports: [
+    AuthModule,
+    CongregacaoModule,
+    PermissaoModule,
+    TipoUsuarioModule,
+    UsuarioModule,
+    PessoaModule,
+    EmpresaModule,
+    EventoModule,
+    AuditorioModule,
+    EventoTipoModule,
+    ArranjoCongregacaoModule,
+    FormaPagamentoModule,
+    TutorialModule,
+    NomeArranjoCongregacaoModule,
+    PagamentoArranjoCongregacaoModule,
+    ApanhaModule,
+    OrganizarCarroModule,
+    ControleQualidadeModule,
+    DocumentoModule,
+    MailModule,
+    ConfiguracaoGeralModule,
+    ChecklistModule,
+    RelatorioModule,
+    SuporteModule,
+    DriveModule,
+    ComplexoModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}

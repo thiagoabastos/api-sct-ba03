@@ -54,10 +54,7 @@ export class EventoController {
 
   @Patch(':id')
   @Permissao('evento_editar')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateEventoDto,
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateEventoDto) {
     return this.eventoService.update(id, dto);
   }
 

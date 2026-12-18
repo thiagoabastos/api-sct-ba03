@@ -21,7 +21,7 @@ const SELECT_PESSOA = {
 
 @Injectable()
 export class PessoaService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreatePessoaDto) {
     await this.validarCongregacao(dto.congregacaoId);
@@ -111,7 +111,9 @@ export class PessoaService {
                     id: true,
                     ano: true,
                     dataEvento: true,
-                    eventoTipo: { select: { id: true, nome: true, tipo: true } },
+                    eventoTipo: {
+                      select: { id: true, nome: true, tipo: true },
+                    },
                   },
                 },
               },

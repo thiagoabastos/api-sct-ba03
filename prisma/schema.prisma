@@ -46,19 +46,28 @@ enum VelocidadeTrafego {
   ACIMA_DO_PERMITIDO
 }
 
-model Congregacao {
-  id        Int      @id @default(autoincrement())
-  nome      String   @unique(map: "uk_congregacao_nome") @db.VarChar(50)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+enum AjusteCarro {
+  pegar
+  ira
+}
 
+model Congregacao {
+  id          Int      @id @default(autoincrement())
+  nome        String   @unique(map: "uk_congregacao_nome") @db.VarChar(50)
+  complexoId  Int?     @map("complexo_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  complexo        Complexo?            @relation(fields: [complexoId], references: [id], onDelete: SetNull, map: "fk_congregacao_complexo")
   apanhas         Apanha[]
   pessoas         Pessoa[]
   usuarios        Usuario[]
-  eventos         EventoCongregacao[]
-  organizarCarros OrganizarCarro[]
-  arranjos        ArranjoCongregacao[]
+  eventos            EventoCongregacao[]
+  organizarCarros    OrganizarCarro[]
+  arranjos           ArranjoCongregacao[]
+  ajustesPassageiros AjustePassageiro[]
 
+  @@index([complexoId], map: "idx_congregacao_complexo_id")
   @@map("congregacoes")
 }
 
@@ -288,6 +297,7 @@ model NomeArranjoCongregacao {
   pessoa             Pessoa             @relation(fields: [pessoaId], references: [id], onDelete: Restrict, map: "fk_nome_arranjo_congregacao_pessoa")
   arranjoCongregacao ArranjoCongregacao @relation(fields: [arranjoCongregacaoId], references: [id], onDelete: Cascade, map: "fk_nome_arranjo_congregacao_arranjo_congregacao")
 
+  @@unique([arranjoCongregacaoId, pessoaId], map: "uq_nome_arranjo_congregacao_arranjo_pessoa")
   @@index([pessoaId], map: "idx_nome_arranjo_congregacao_pessoa_id")
   @@index([arranjoCongregacaoId], map: "idx_nome_arranjo_congregacao_arranjo_congregacao_id")
   @@map("nomes_arranjo_congregacao")
@@ -321,25 +331,46 @@ model PagamentoArranjoCongregacao {
 }
 
 model OrganizarCarro {
-  id            Int      @id @default(autoincrement())
-  capitaoId     Int?     @map("capitao_id")
-  eventoId      Int      @map("evento_id")
-  congregacaoId Int      @map("congregacao_id")
-  carro         String?  @db.VarChar(2)
-  dia           String?  @db.VarChar(10)
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id            Int          @id @default(autoincrement())
+  capitaoId     Int?         @map("capitao_id")
+  eventoId      Int          @map("evento_id")
+  congregacaoId Int          @map("congregacao_id")
+  empresaId     Int?         @map("empresa_id")
+  carro         String?      @db.VarChar(2)
+  dia           String?      @db.VarChar(10)
+  ajuste        AjusteCarro?
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
 
   capitao     Usuario?    @relation(fields: [capitaoId], references: [id], onDelete: SetNull, map: "fk_organizar_carro_capitao")
   evento      Evento      @relation(fields: [eventoId], references: [id], onDelete: Cascade, map: "fk_organizar_carro_evento")
   congregacao Congregacao @relation(fields: [congregacaoId], references: [id], onDelete: Cascade, map: "fk_organizar_carro_congregacao")
+  empresa     Empresa?    @relation(fields: [empresaId], references: [id], onDelete: SetNull, map: "fk_organizar_carro_empresa")
 
   apanhas            OrganizarCarroApanha[]
   controlesQualidade ControleQualidade[]
+  ajustesPassageiros AjustePassageiro[]
 
   @@index([eventoId], map: "idx_organizar_carro_evento_id")
   @@index([congregacaoId], map: "idx_organizar_carro_congregacao_id")
+  @@index([empresaId], map: "idx_organizar_carro_empresa_id")
   @@map("organizar_carros")
+}
+
+model AjustePassageiro {
+  id                Int      @id @default(autoincrement())
+  organizarCarroId  Int      @map("organizar_carros_id")
+  quantidadePessoas Int      @map("quantidade_pessoas")
+  congregacaoId     Int      @map("congregacao_id")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at")
+
+  organizarCarro OrganizarCarro @relation(fields: [organizarCarroId], references: [id], onDelete: Cascade, map: "fk_ajuste_passageiro_organizar_carro")
+  congregacao    Congregacao    @relation(fields: [congregacaoId], references: [id], onDelete: Cascade, map: "fk_ajuste_passageiro_congregacao")
+
+  @@index([organizarCarroId], map: "idx_ajuste_passageiro_organizar_carro_id")
+  @@index([congregacaoId], map: "idx_ajuste_passageiro_congregacao_id")
+  @@map("ajuste_passageiros")
 }
 
 model OrganizarCarroApanha {
@@ -364,7 +395,7 @@ model ControleQualidade {
   motorista                      String?             @db.VarChar(50)
   telefoneMotorista              String?             @map("telefone_motorista") @db.VarChar(20)
   aparenciaMotorista             AvaliacaoMotorista? @map("aparencia__motorista")
-  educacao                       AvaliacaoMotorista
+  educacao                       AvaliacaoMotorista?
   condicaoPneus                  AvaliacaoVeiculo?   @map("condicao_pneus")
   limpezaCarro                   AvaliacaoVeiculo?   @map("limpeza_carro")
   extintorIncendioDisponivel     SimNao?             @map("extintor_incendio_disponivel")
@@ -393,15 +424,20 @@ model Empresa {
   createdAt             DateTime @default(now()) @map("created_at")
   updatedAt             DateTime @updatedAt @map("updated_at")
 
+  organizarCarros OrganizarCarro[]
+
   @@map("empresas")
 }
 
 model Documento {
-  id        Int      @id @default(autoincrement())
-  nome      String   @unique(map: "uk_documento_nome") @db.VarChar(50)
-  url       String   @db.VarChar(500)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id                Int              @id @default(autoincrement())
+  nome              String           @unique(map: "uk_documento_nome") @db.VarChar(50)
+  url               String           @db.VarChar(500)
+  googleDriveFileId String?          @map("google_drive_file_id") @db.Uuid
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  googleDriveFile   GoogleDriveFile? @relation(fields: [googleDriveFileId], references: [id], onDelete: SetNull)
 
   @@map("documentos")
 }
@@ -412,4 +448,29 @@ model InformacaoGeral {
   idadeMinimaCobranca Int    @map("idade_minima_cobranca")
 
   @@map("informacoes_gerais")
+}
+
+model GoogleDriveFile {
+  id                String      @id @default(uuid()) @db.Uuid
+  originalName      String      @map("original_name") @db.VarChar(255)
+  mimeType          String      @map("mime_type") @db.VarChar(100)
+  size              Int         @map("size")
+  googleDriveFileId String      @unique(map: "uk_google_drive_file_id") @map("google_drive_file_id") @db.VarChar(100)
+  webViewLink       String?     @map("web_view_link") @db.VarChar(500)
+  createdAt         DateTime    @default(now()) @map("created_at")
+  updatedAt         DateTime    @updatedAt @map("updated_at")
+  documentos        Documento[]
+
+  @@map("google_drive")
+}
+
+model Complexo {
+  id        Int      @id @default(autoincrement())
+  nome      String   @unique(map: "uk_complexo_nome") @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  congregacoes Congregacao[]
+
+  @@map("complexos")
 }

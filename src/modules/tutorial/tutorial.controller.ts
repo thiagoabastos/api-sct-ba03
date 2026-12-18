@@ -31,12 +31,16 @@ export class TutorialController {
   findAll(
     @Query('titulo') titulo?: string,
     @Query('tipoUsuarioId') tipoUsuarioId?: string,
+    @Query('listagemTipoUsuarioId') listagemTipoUsuarioId?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
     return this.tutorialService.findAll({
       titulo,
       tipoUsuarioId: tipoUsuarioId ? Number(tipoUsuarioId) : undefined,
+      listagemTipoUsuarioId: listagemTipoUsuarioId
+        ? Number(listagemTipoUsuarioId)
+        : undefined,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });

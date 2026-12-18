@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -12,10 +13,15 @@ import {
   Query,
 } from '@nestjs/common';
 import { Permissao } from '../../common/decorators/permissao.decorator';
+import { AjusteCarro } from '@prisma/client';
 import { OrganizarCarroService } from './organizar-carro.service';
 import { ApanhaService } from './apanha.service';
 import { CreateOrganizarCarroDto } from './dto/create-organizar-carro.dto';
 import { UpdateOrganizarCarroDto } from './dto/update-organizar-carro.dto';
+import {
+  AjustePassageiroItemDto,
+  UpdateAjustePassageiroDto,
+} from './dto/ajuste-passageiro.dto';
 import { CreateApanhaDto } from './dto/create-apanha.dto';
 import { UpdateApanhaDto } from './dto/update-apanha.dto';
 
@@ -43,15 +49,25 @@ export class OrganizarCarroController {
     @Query('eventoId') eventoId?: string,
     @Query('congregacaoId') congregacaoId?: string,
     @Query('capitaoId') capitaoId?: string,
+    @Query('empresaId') empresaId?: string,
     @Query('dia') dia?: string,
+    @Query('ajuste') ajuste?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
+    if (ajuste && !Object.values(AjusteCarro).includes(ajuste as AjusteCarro)) {
+      throw new BadRequestException(
+        `ajuste deve ser: ${Object.values(AjusteCarro).join(', ')}`,
+      );
+    }
+
     return this.organizarCarroService.findAll({
       eventoId: eventoId ? Number(eventoId) : undefined,
       congregacaoId: congregacaoId ? Number(congregacaoId) : undefined,
       capitaoId: capitaoId ? Number(capitaoId) : undefined,
+      empresaId: empresaId ? Number(empresaId) : undefined,
       dia,
+      ajuste: ajuste as AjusteCarro | undefined,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });
@@ -98,6 +114,41 @@ export class OrganizarCarroController {
     @Param('apanhaId', ParseIntPipe) apanhaId: number,
   ) {
     return this.organizarCarroService.removerApanha(id, apanhaId);
+  }
+
+  // Gerenciar ajustes de passageiros individualmente
+  @Post(':id/ajustes-passageiros')
+  @Permissao('organizar_carro_editar')
+  @HttpCode(HttpStatus.CREATED)
+  adicionarAjustePassageiro(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: AjustePassageiroItemDto,
+  ) {
+    return this.organizarCarroService.adicionarAjustePassageiro(id, dto);
+  }
+
+  @Patch(':id/ajustes-passageiros/:ajusteId')
+  @Permissao('organizar_carro_editar')
+  atualizarAjustePassageiro(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('ajusteId', ParseIntPipe) ajusteId: number,
+    @Body() dto: UpdateAjustePassageiroDto,
+  ) {
+    return this.organizarCarroService.atualizarAjustePassageiro(
+      id,
+      ajusteId,
+      dto,
+    );
+  }
+
+  @Delete(':id/ajustes-passageiros/:ajusteId')
+  @Permissao('organizar_carro_editar')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  removerAjustePassageiro(
+    @Param('id', ParseIntPipe) id: number,
+    @Param('ajusteId', ParseIntPipe) ajusteId: number,
+  ) {
+    return this.organizarCarroService.removerAjustePassageiro(id, ajusteId);
   }
 
   @Delete(':id')

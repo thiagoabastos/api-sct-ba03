@@ -7,12 +7,14 @@ import {
   HttpStatus,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
 import { Permissao } from '../../common/decorators/permissao.decorator';
 import { PagamentoArranjoCongregacaoService } from './pagamento-arranjo-congregacao.service';
 import { CreatePagamentoArranjoCongregacaoDto } from './dto/create-pagamento-arranjo-congregacao.dto';
+import { UpdatePagamentoArranjoCongregacaoDto } from './dto/update-pagamento-arranjo-congregacao.dto';
 
 @Controller('pagamentos-arranjo')
 export class PagamentoArranjoCongregacaoController {
@@ -57,6 +59,15 @@ export class PagamentoArranjoCongregacaoController {
   @Permissao('arranjo_ver')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.pagamentoService.findOne(id);
+  }
+
+  @Patch(':id')
+  @Permissao('arranjo_editar')
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdatePagamentoArranjoCongregacaoDto,
+  ) {
+    return this.pagamentoService.update(id, dto);
   }
 
   @Delete(':id')

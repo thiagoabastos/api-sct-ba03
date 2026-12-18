@@ -24,9 +24,7 @@ interface RequestComUsuario extends Request {
 
 @Controller('arranjos')
 export class ArranjoCongregacaoController {
-  constructor(
-    private readonly arranjoService: ArranjoCongregacaoService,
-  ) {}
+  constructor(private readonly arranjoService: ArranjoCongregacaoService) {}
 
   @Post()
   @Permissao('arranjo_criar')

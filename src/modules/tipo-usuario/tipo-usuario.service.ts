@@ -21,17 +21,17 @@ export class TipoUsuarioService {
       throw new ConflictException(`Tipo de usuário "${dto.nome}" já existe`);
     }
 
-    if (dto.permissaoIds?.length) {
-      await this.validarPermissoes(dto.permissaoIds);
+    if (dto.permissoesIds?.length) {
+      await this.validarPermissoes(dto.permissoesIds);
     }
 
     return this.prisma.tipoUsuario.create({
       data: {
         nome: dto.nome,
         descricao: dto.descricao,
-        permissoes: dto.permissaoIds?.length
+        permissoes: dto.permissoesIds?.length
           ? {
-              create: dto.permissaoIds.map((permissaoId) => ({
+              create: dto.permissoesIds.map((permissaoId) => ({
                 permissao: { connect: { id: permissaoId } },
               })),
             }
@@ -124,8 +124,8 @@ export class TipoUsuarioService {
       }
     }
 
-    if (dto.permissaoIds?.length) {
-      await this.validarPermissoes(dto.permissaoIds);
+    if (dto.permissoesIds?.length) {
+      await this.validarPermissoes(dto.permissoesIds);
     }
 
     return this.prisma.tipoUsuario.update({
@@ -134,10 +134,10 @@ export class TipoUsuarioService {
         nome: dto.nome,
         descricao: dto.descricao,
         // Substitui todas as permissões existentes pelas novas
-        permissoes: dto.permissaoIds
+        permissoes: dto.permissoesIds
           ? {
               deleteMany: {},
-              create: dto.permissaoIds.map((permissaoId) => ({
+              create: dto.permissoesIds.map((permissaoId) => ({
                 permissao: { connect: { id: permissaoId } },
               })),
             }
@@ -187,15 +187,15 @@ export class TipoUsuarioService {
   // Helpers privados
   // ----------------------------------------------------------------
 
-  private async validarPermissoes(permissaoIds: number[]): Promise<void> {
+  private async validarPermissoes(permissoesIds: number[]): Promise<void> {
     const encontradas = await this.prisma.permissao.findMany({
-      where: { id: { in: permissaoIds } },
+      where: { id: { in: permissoesIds } },
       select: { id: true },
     });
 
-    if (encontradas.length !== permissaoIds.length) {
+    if (encontradas.length !== permissoesIds.length) {
       const encontradasIds = encontradas.map((p) => p.id);
-      const naoEncontradas = permissaoIds.filter(
+      const naoEncontradas = permissoesIds.filter(
         (id) => !encontradasIds.includes(id),
       );
       throw new NotFoundException(

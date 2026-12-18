@@ -1,4 +1,10 @@
-import { IsInt, IsString, MaxLength, MinLength, IsNotEmpty } from 'class-validator';
+import {
+  IsInt,
+  IsString,
+  MaxLength,
+  MinLength,
+  IsNotEmpty,
+} from 'class-validator';
 
 export class CreatePessoaDto {
   @IsNotEmpty({ message: 'Nome é obrigatório' })

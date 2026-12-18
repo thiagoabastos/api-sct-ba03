@@ -18,7 +18,7 @@ import { UpdatePessoaDto } from './dto/update-pessoa.dto';
 
 @Controller('pessoas')
 export class PessoaController {
-  constructor(private readonly pessoaService: PessoaService) { }
+  constructor(private readonly pessoaService: PessoaService) {}
 
   @Post()
   @Permissao('pessoa_criar')
@@ -58,10 +58,7 @@ export class PessoaController {
 
   @Patch(':id')
   @Permissao('pessoa_editar')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdatePessoaDto,
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdatePessoaDto) {
     return this.pessoaService.update(id, dto);
   }
 

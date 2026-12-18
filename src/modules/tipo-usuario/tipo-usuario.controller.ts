@@ -18,7 +18,7 @@ import { UpdateTipoUsuarioDto } from './dto/update-tipo-usuario.dto';
 
 @Controller('tipos-usuarios')
 export class TipoUsuarioController {
-  constructor(private readonly tipoUsuarioService: TipoUsuarioService) { }
+  constructor(private readonly tipoUsuarioService: TipoUsuarioService) {}
 
   @Post()
   @Permissao('tipo_usuario_criar')

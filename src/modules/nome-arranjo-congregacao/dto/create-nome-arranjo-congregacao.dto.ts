@@ -93,16 +93,22 @@ export class CreateNomeArranjoCongregacaoDto {
 
   @IsOptional()
   @IsString({ message: 'observacaoSexta deve ser string' })
-  @MaxLength(200, { message: 'observacaoSexta deve ter no máximo 200 caracteres' })
+  @MaxLength(200, {
+    message: 'observacaoSexta deve ter no máximo 200 caracteres',
+  })
   observacaoSexta?: string;
 
   @IsOptional()
   @IsString({ message: 'observacaoSabado deve ser string' })
-  @MaxLength(200, { message: 'observacaoSabado deve ter no máximo 200 caracteres' })
+  @MaxLength(200, {
+    message: 'observacaoSabado deve ter no máximo 200 caracteres',
+  })
   observacaoSabado?: string;
 
   @IsOptional()
   @IsString({ message: 'observacaoDomingo deve ser string' })
-  @MaxLength(200, { message: 'observacaoDomingo deve ter no máximo 200 caracteres' })
+  @MaxLength(200, {
+    message: 'observacaoDomingo deve ter no máximo 200 caracteres',
+  })
   observacaoDomingo?: string;
 }

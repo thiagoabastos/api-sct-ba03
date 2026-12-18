@@ -6,6 +6,7 @@ import {
 import { StatusPagamento } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreatePagamentoArranjoCongregacaoDto } from './dto/create-pagamento-arranjo-congregacao.dto';
+import { UpdatePagamentoArranjoCongregacaoDto } from './dto/update-pagamento-arranjo-congregacao.dto';
 import { PagamentoArranjoCongregacaoFiltros } from './interfaces/pagamento-arranjo-filtros.interface';
 
 const SELECT_PAGAMENTO = {
@@ -35,14 +36,16 @@ const SELECT_PAGAMENTO = {
 
 @Injectable()
 export class PagamentoArranjoCongregacaoService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreatePagamentoArranjoCongregacaoDto) {
     await this.validarArranjo(dto.arranjoCongregacaoId);
     await this.validarFormaPagamento(dto.formaPagamentoId);
 
     if (Number(dto.valor) <= 0) {
-      throw new BadRequestException('Valor do pagamento deve ser maior que zero');
+      throw new BadRequestException(
+        'Valor do pagamento deve ser maior que zero',
+      );
     }
 
     const pagamento = await this.prisma.pagamentoArranjoCongregacao.create({
@@ -61,7 +64,12 @@ export class PagamentoArranjoCongregacaoService {
   }
 
   async findAll(filtros: PagamentoArranjoCongregacaoFiltros = {}) {
-    const { arranjoCongregacaoId, formaPagamentoId, page = 1, limit = 20 } = filtros;
+    const {
+      arranjoCongregacaoId,
+      formaPagamentoId,
+      page = 1,
+      limit = 20,
+    } = filtros;
     const skip = (page - 1) * limit;
 
     const where = {
@@ -137,6 +145,65 @@ export class PagamentoArranjoCongregacaoService {
     return pagamento;
   }
 
+  async update(id: number, dto: UpdatePagamentoArranjoCongregacaoDto) {
+    const pagamento = await this.prisma.pagamentoArranjoCongregacao.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        arranjoCongregacaoId: true,
+        valor: true,
+        formaPagamentoId: true,
+      },
+    });
+
+    if (!pagamento) {
+      throw new NotFoundException(`Pagamento #${id} não encontrado`);
+    }
+
+    if (dto.arranjoCongregacaoId) {
+      await this.validarArranjo(dto.arranjoCongregacaoId);
+    }
+
+    if (dto.formaPagamentoId) {
+      await this.validarFormaPagamento(dto.formaPagamentoId);
+    }
+
+    if (dto.valor !== undefined && Number(dto.valor) <= 0) {
+      throw new BadRequestException(
+        'Valor do pagamento deve ser maior que zero',
+      );
+    }
+
+    const arranjoAnteriorId = pagamento.arranjoCongregacaoId;
+
+    const pagamentoAtualizado =
+      await this.prisma.pagamentoArranjoCongregacao.update({
+        where: { id },
+        data: {
+          ...(dto.arranjoCongregacaoId && {
+            arranjoCongregacao: { connect: { id: dto.arranjoCongregacaoId } },
+          }),
+          ...(dto.formaPagamentoId && {
+            formaPagamento: { connect: { id: dto.formaPagamentoId } },
+          }),
+          ...(dto.valor !== undefined && { valor: dto.valor }),
+        },
+        select: SELECT_PAGAMENTO,
+      });
+
+    const novoArranjoId = dto.arranjoCongregacaoId ?? arranjoAnteriorId;
+    await this.recalcularStatus(novoArranjoId);
+
+    if (
+      dto.arranjoCongregacaoId &&
+      dto.arranjoCongregacaoId !== arranjoAnteriorId
+    ) {
+      await this.recalcularStatus(arranjoAnteriorId);
+    }
+
+    return pagamentoAtualizado;
+  }
+
   async remove(id: number): Promise<void> {
     const pagamento = await this.prisma.pagamentoArranjoCongregacao.findUnique({
       where: { id },
@@ -187,8 +254,7 @@ export class PagamentoArranjoCongregacaoService {
       where: { id: arranjoCongregacaoId },
       data: {
         status: novoStatus,
-        dataPago:
-          novoStatus === StatusPagamento.pago ? new Date() : null,
+        dataPago: novoStatus === StatusPagamento.pago ? new Date() : null,
       },
     });
   }
@@ -203,7 +269,9 @@ export class PagamentoArranjoCongregacaoService {
   }
 
   private async validarFormaPagamento(id: number): Promise<void> {
-    const existe = await this.prisma.formaPagamento.findUnique({ where: { id } });
+    const existe = await this.prisma.formaPagamento.findUnique({
+      where: { id },
+    });
     if (!existe) {
       throw new NotFoundException(`Forma de pagamento #${id} não encontrada`);
     }

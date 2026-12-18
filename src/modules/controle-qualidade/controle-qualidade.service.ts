@@ -35,7 +35,7 @@ const SELECT_CONTROLE_QUALIDADE = {
 
 @Injectable()
 export class ControleQualidadeService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateControleQualidadeDto) {
     await this.validarOrganizarCarro(dto.organizarCarroId);
@@ -64,8 +64,13 @@ export class ControleQualidadeService {
   }
 
   async findAll(filtros: ControleQualidadeFiltros = {}) {
-    const { organizarCarroId, motorista, empresa, page = 1, limit = 20 } =
-      filtros;
+    const {
+      organizarCarroId,
+      motorista,
+      empresa,
+      page = 1,
+      limit = 20,
+    } = filtros;
     const skip = (page - 1) * limit;
 
     const where = {
@@ -102,7 +107,9 @@ export class ControleQualidadeService {
     });
 
     if (!controle) {
-      throw new NotFoundException(`Controle de qualidade #${id} não encontrado`);
+      throw new NotFoundException(
+        `Controle de qualidade #${id} não encontrado`,
+      );
     }
 
     return controle;
@@ -147,7 +154,9 @@ export class ControleQualidadeService {
   }
 
   private async validarOrganizarCarro(id: number): Promise<void> {
-    const existe = await this.prisma.organizarCarro.findUnique({ where: { id } });
+    const existe = await this.prisma.organizarCarro.findUnique({
+      where: { id },
+    });
     if (!existe) {
       throw new NotFoundException(`Organização de carro #${id} não encontrada`);
     }

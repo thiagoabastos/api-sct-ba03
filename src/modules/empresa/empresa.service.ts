@@ -22,7 +22,7 @@ const SELECT_EMPRESA = {
 
 @Injectable()
 export class EmpresaService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateEmpresaDto) {
     const existe = await this.prisma.empresa.findFirst({
@@ -80,7 +80,7 @@ export class EmpresaService {
     const empresa = await this.prisma.empresa.findUnique({
       where: { id },
       select: {
-        ...SELECT_EMPRESA
+        ...SELECT_EMPRESA,
       },
     });
 

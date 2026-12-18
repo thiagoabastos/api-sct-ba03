@@ -25,7 +25,10 @@ export class CreateArranjoCongregacaoDto {
   status?: StatusPagamento;
 
   @IsOptional()
-  @IsDateString({}, { message: 'dataPago inválida (use formato ISO: YYYY-MM-DD)' })
+  @IsDateString(
+    {},
+    { message: 'dataPago inválida (use formato ISO: YYYY-MM-DD)' },
+  )
   dataPago?: string;
 
   @IsOptional()

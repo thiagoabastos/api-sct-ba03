@@ -7,7 +7,7 @@ import { ApanhaFiltros } from './interfaces/apanha-filtros.interface';
 
 @Injectable()
 export class ApanhaService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateApanhaDto): Promise<Apanha> {
     await this.validarCongregacao(dto.congregacaoId);

@@ -7,6 +7,13 @@ export interface UsuarioFiltros {
   limit?: number;
 }
 
+export interface CapitaoFiltros {
+  congregacaoId?: number;
+  nome?: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface UsuarioLogado {
   id: number;
   email: string;

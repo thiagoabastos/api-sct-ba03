@@ -8,24 +8,33 @@ import {
   Delete,
   Query,
   ParseIntPipe,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Permissao } from '../../common/decorators/permissao.decorator';
 import { DocumentoService } from './documento.service';
 import { CreateDocumentoDto } from './dto/create-documento.dto';
 import { UpdateDocumentoDto } from './dto/update-documento.dto';
+import { FileValidationPipe } from '../drive/pipes/file-validation.pipe';
 
 @Controller('documento')
 export class DocumentoController {
-  constructor(private readonly documentoService: DocumentoService) { }
+  constructor(private readonly documentoService: DocumentoService) {}
 
   @Post()
   @Permissao('documento_criar')
-  create(@Body() createDocumentoDto: CreateDocumentoDto) {
-    return this.documentoService.create(createDocumentoDto);
+  @UseInterceptors(FileInterceptor('file'))
+  create(
+    @Body() createDocumentoDto: CreateDocumentoDto,
+    @UploadedFile(new FileValidationPipe({ isOptional: true }))
+    file?: Express.Multer.File,
+  ) {
+    return this.documentoService.create(createDocumentoDto, file);
   }
 
   @Get()
-  @Permissao('documento_listar')
+  @Permissao('documento_ver')
   findAll(
     @Query('nome') nome?: string,
     @Query('page') page?: string,
@@ -45,12 +54,15 @@ export class DocumentoController {
   }
 
   @Patch(':id')
-  @Permissao('documento_editar')
+  @Permissao('documento_editar', 'documento_criar')
+  @UseInterceptors(FileInterceptor('file'))
   update(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateDocumentoDto: UpdateDocumentoDto,
+    @UploadedFile(new FileValidationPipe({ isOptional: true }))
+    file?: Express.Multer.File,
   ) {
-    return this.documentoService.update(id, updateDocumentoDto);
+    return this.documentoService.update(id, updateDocumentoDto, file);
   }
 
   @Delete(':id')

@@ -6,12 +6,29 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateOrganizarCarroDto } from './dto/create-organizar-carro.dto';
 import { UpdateOrganizarCarroDto } from './dto/update-organizar-carro.dto';
+import {
+  AjustePassageiroItemDto,
+  UpdateAjustePassageiroDto,
+} from './dto/ajuste-passageiro.dto';
 import { OrganizarCarroFiltros } from './interfaces/organizar-carro-filtros.interface';
+
+const SELECT_AJUSTE_PASSAGEIRO = {
+  id: true,
+  quantidadePessoas: true,
+  congregacaoId: true,
+  congregacao: {
+    select: { id: true, nome: true },
+  },
+  createdAt: true,
+  updatedAt: true,
+};
 
 const SELECT_ORGANIZAR_CARRO = {
   id: true,
   carro: true,
   dia: true,
+  ajuste: true,
+  empresaId: true,
   createdAt: true,
   updatedAt: true,
   capitao: {
@@ -28,12 +45,19 @@ const SELECT_ORGANIZAR_CARRO = {
   congregacao: {
     select: { id: true, nome: true },
   },
+  empresa: {
+    select: { id: true, nome: true },
+  },
   apanhas: {
     select: {
       apanha: {
         select: { id: true, local: true },
       },
     },
+  },
+  ajustesPassageiros: {
+    select: SELECT_AJUSTE_PASSAGEIRO,
+    orderBy: { id: 'asc' as const },
   },
   _count: {
     select: { controlesQualidade: true },
@@ -42,15 +66,25 @@ const SELECT_ORGANIZAR_CARRO = {
 
 @Injectable()
 export class OrganizarCarroService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateOrganizarCarroDto) {
     await this.validarCapitao(dto.capitaoId);
     await this.validarEvento(dto.eventoId);
     await this.validarCongregacao(dto.congregacaoId);
 
+    if (dto.empresaId) {
+      await this.validarEmpresa(dto.empresaId);
+    }
+
     if (dto.apanhaIds?.length) {
       await this.validarApanhas(dto.apanhaIds);
+    }
+
+    if (dto.ajustesPassageiros?.length) {
+      await this.validarCongregacoes(
+        dto.ajustesPassageiros.map((item) => item.congregacaoId),
+      );
     }
 
     // Verifica duplicidade: mesmo capitão, evento, congregação e dia
@@ -72,20 +106,39 @@ export class OrganizarCarroService {
       }
     }
 
-    const { apanhaIds, capitaoId, eventoId, congregacaoId, ...dadosCarro } = dto;
+    const {
+      apanhaIds,
+      ajustesPassageiros,
+      capitaoId,
+      eventoId,
+      congregacaoId,
+      empresaId,
+      ...dadosCarro
+    } = dto;
 
     return this.prisma.organizarCarro.create({
       data: {
         ...dadosCarro,
-        capitao: { connect: { id: dto.capitaoId } },
-        evento: { connect: { id: dto.eventoId } },
-        congregacao: { connect: { id: dto.congregacaoId } },
+        capitao: { connect: { id: capitaoId } },
+        evento: { connect: { id: eventoId } },
+        congregacao: { connect: { id: congregacaoId } },
+        ...(empresaId && {
+          empresa: { connect: { id: empresaId } },
+        }),
         apanhas: apanhaIds?.length
           ? {
-            create: apanhaIds.map((apanhaId) => ({
-              apanha: { connect: { id: apanhaId } },
-            })),
-          }
+              create: apanhaIds.map((apanhaId) => ({
+                apanha: { connect: { id: apanhaId } },
+              })),
+            }
+          : undefined,
+        ajustesPassageiros: ajustesPassageiros?.length
+          ? {
+              create: ajustesPassageiros.map((item) => ({
+                quantidadePessoas: item.quantidadePessoas,
+                congregacao: { connect: { id: item.congregacaoId } },
+              })),
+            }
           : undefined,
       },
       select: SELECT_ORGANIZAR_CARRO,
@@ -93,15 +146,25 @@ export class OrganizarCarroService {
   }
 
   async findAll(filtros: OrganizarCarroFiltros = {}) {
-    const { eventoId, congregacaoId, capitaoId, dia, page = 1, limit = 20 } =
-      filtros;
+    const {
+      eventoId,
+      congregacaoId,
+      capitaoId,
+      empresaId,
+      dia,
+      ajuste,
+      page = 1,
+      limit = 20,
+    } = filtros;
     const skip = (page - 1) * limit;
 
     const where = {
       ...(eventoId && { eventoId }),
       ...(congregacaoId && { congregacaoId }),
       ...(capitaoId && { capitaoId }),
+      ...(empresaId && { empresaId }),
       ...(dia && { dia }),
+      ...(ajuste && { ajuste }),
     };
 
     const [data, total] = await this.prisma.$transaction([
@@ -190,15 +253,22 @@ export class OrganizarCarroService {
     if (dto.capitaoId) await this.validarCapitao(dto.capitaoId);
     if (dto.eventoId) await this.validarEvento(dto.eventoId);
     if (dto.congregacaoId) await this.validarCongregacao(dto.congregacaoId);
+    if (dto.empresaId) await this.validarEmpresa(dto.empresaId);
     if (dto.apanhaIds?.length) await this.validarApanhas(dto.apanhaIds);
+    if (dto.ajustesPassageiros?.length) {
+      await this.validarCongregacoes(
+        dto.ajustesPassageiros.map((item) => item.congregacaoId),
+      );
+    }
 
-    const { apanhaIds, ...dadosCarro } = dto;
+    const { apanhaIds, ajustesPassageiros, ...dadosCarro } = dto;
 
     return this.prisma.organizarCarro.update({
       where: { id },
       data: {
         carro: dadosCarro.carro,
         dia: dadosCarro.dia,
+        ajuste: dadosCarro.ajuste,
         ...(dadosCarro.capitaoId && {
           capitao: { connect: { id: dadosCarro.capitaoId } },
         }),
@@ -208,14 +278,31 @@ export class OrganizarCarroService {
         ...(dadosCarro.congregacaoId && {
           congregacao: { connect: { id: dadosCarro.congregacaoId } },
         }),
+        ...(dadosCarro.empresaId !== undefined && {
+          empresa: dadosCarro.empresaId
+            ? { connect: { id: dadosCarro.empresaId } }
+            : { disconnect: true },
+        }),
         // Substitui pontos de apanha
         apanhas: apanhaIds
           ? {
-            deleteMany: {},
-            create: apanhaIds.map((apanhaId) => ({
-              apanha: { connect: { id: apanhaId } },
-            })),
-          }
+              deleteMany: {},
+              create: apanhaIds.map((apanhaId) => ({
+                apanha: { connect: { id: apanhaId } },
+              })),
+            }
+          : undefined,
+        // Substitui ajustes de passageiros
+        ajustesPassageiros: ajustesPassageiros
+          ? {
+              deleteMany: {},
+              ...(ajustesPassageiros.length > 0 && {
+                create: ajustesPassageiros.map((item) => ({
+                  quantidadePessoas: item.quantidadePessoas,
+                  congregacao: { connect: { id: item.congregacaoId } },
+                })),
+              }),
+            }
           : undefined,
       },
       select: SELECT_ORGANIZAR_CARRO,
@@ -231,7 +318,9 @@ export class OrganizarCarroService {
     });
 
     if (jaVinculada) {
-      throw new ConflictException('Ponto de apanha já está vinculado a este carro');
+      throw new ConflictException(
+        'Ponto de apanha já está vinculado a este carro',
+      );
     }
 
     return this.prisma.organizarCarroApanha.create({
@@ -252,11 +341,76 @@ export class OrganizarCarroService {
     });
 
     if (!vinculo) {
-      throw new NotFoundException('Ponto de apanha não está vinculado a este carro');
+      throw new NotFoundException(
+        'Ponto de apanha não está vinculado a este carro',
+      );
     }
 
     await this.prisma.organizarCarroApanha.deleteMany({
       where: { organizarCarroId: id, apanhaId },
+    });
+  }
+
+  async adicionarAjustePassageiro(id: number, dto: AjustePassageiroItemDto) {
+    await this.findOne(id);
+    await this.validarCongregacao(dto.congregacaoId);
+
+    return this.prisma.ajustePassageiro.create({
+      data: {
+        quantidadePessoas: dto.quantidadePessoas,
+        organizarCarro: { connect: { id } },
+        congregacao: { connect: { id: dto.congregacaoId } },
+      },
+      select: SELECT_AJUSTE_PASSAGEIRO,
+    });
+  }
+
+  async atualizarAjustePassageiro(
+    id: number,
+    ajusteId: number,
+    dto: UpdateAjustePassageiroDto,
+  ) {
+    const vinculo = await this.prisma.ajustePassageiro.findFirst({
+      where: { id: ajusteId, organizarCarroId: id },
+    });
+
+    if (!vinculo) {
+      throw new NotFoundException(
+        'Ajuste de passageiros não encontrado para este carro',
+      );
+    }
+
+    if (dto.congregacaoId) {
+      await this.validarCongregacao(dto.congregacaoId);
+    }
+
+    return this.prisma.ajustePassageiro.update({
+      where: { id: ajusteId },
+      data: {
+        ...(dto.quantidadePessoas !== undefined && {
+          quantidadePessoas: dto.quantidadePessoas,
+        }),
+        ...(dto.congregacaoId && {
+          congregacao: { connect: { id: dto.congregacaoId } },
+        }),
+      },
+      select: SELECT_AJUSTE_PASSAGEIRO,
+    });
+  }
+
+  async removerAjustePassageiro(id: number, ajusteId: number): Promise<void> {
+    const vinculo = await this.prisma.ajustePassageiro.findFirst({
+      where: { id: ajusteId, organizarCarroId: id },
+    });
+
+    if (!vinculo) {
+      throw new NotFoundException(
+        'Ajuste de passageiros não encontrado para este carro',
+      );
+    }
+
+    await this.prisma.ajustePassageiro.delete({
+      where: { id: ajusteId },
     });
   }
 
@@ -278,7 +432,9 @@ export class OrganizarCarroService {
       this.prisma.organizarCarroApanha.deleteMany({
         where: { organizarCarroId: id },
       }),
-
+      this.prisma.ajustePassageiro.deleteMany({
+        where: { organizarCarroId: id },
+      }),
       this.prisma.controleQualidade.deleteMany({
         where: { organizarCarroId: id },
       }),
@@ -292,7 +448,8 @@ export class OrganizarCarroService {
 
   private async validarCapitao(id: number): Promise<void> {
     const existe = await this.prisma.usuario.findUnique({ where: { id } });
-    if (!existe) throw new NotFoundException(`Capitão (usuário) #${id} não encontrado`);
+    if (!existe)
+      throw new NotFoundException(`Capitão (usuário) #${id} não encontrado`);
   }
 
   private async validarEvento(id: number): Promise<void> {
@@ -302,7 +459,31 @@ export class OrganizarCarroService {
 
   private async validarCongregacao(id: number): Promise<void> {
     const existe = await this.prisma.congregacao.findUnique({ where: { id } });
-    if (!existe) throw new NotFoundException(`Congregação #${id} não encontrada`);
+    if (!existe)
+      throw new NotFoundException(`Congregação #${id} não encontrada`);
+  }
+
+  private async validarCongregacoes(ids: number[]): Promise<void> {
+    const uniqueIds = [...new Set(ids)];
+    const encontradas = await this.prisma.congregacao.findMany({
+      where: { id: { in: uniqueIds } },
+      select: { id: true },
+    });
+
+    if (encontradas.length !== uniqueIds.length) {
+      const encontradasIds = encontradas.map((c) => c.id);
+      const naoEncontradas = uniqueIds.filter(
+        (id) => !encontradasIds.includes(id),
+      );
+      throw new NotFoundException(
+        `Congregação(ões) não encontrada(s): ${naoEncontradas.join(', ')}`,
+      );
+    }
+  }
+
+  private async validarEmpresa(id: number): Promise<void> {
+    const existe = await this.prisma.empresa.findUnique({ where: { id } });
+    if (!existe) throw new NotFoundException(`Empresa #${id} não encontrada`);
   }
 
   private async validarApanhas(ids: number[]): Promise<void> {

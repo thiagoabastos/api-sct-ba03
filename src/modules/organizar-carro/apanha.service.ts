@@ -45,7 +45,9 @@ export class ApanhaService {
 
     const where = {
       ...(congregacaoId && { congregacaoId }),
-      ...(local && { local: { contains: local, mode: 'insensitive' as const } }),
+      ...(local && {
+        local: { contains: local, mode: 'insensitive' as const },
+      }),
     };
 
     const [data, total] = await this.prisma.$transaction([
@@ -157,6 +159,7 @@ export class ApanhaService {
 
   private async validarCongregacao(id: number): Promise<void> {
     const existe = await this.prisma.congregacao.findUnique({ where: { id } });
-    if (!existe) throw new NotFoundException(`Congregação #${id} não encontrada`);
+    if (!existe)
+      throw new NotFoundException(`Congregação #${id} não encontrada`);
   }
 }

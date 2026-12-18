@@ -19,6 +19,11 @@ lerna-debug.log*
 .env.test
 .env.production
 
+# Google Cloud credentials
+credentials*.json
+*-*.json
+*.pem
+
 # temp directory
 .temp
 .tmp

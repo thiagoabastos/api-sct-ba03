@@ -18,7 +18,7 @@ import { UpdateEventoTipoDto } from './dto/update-evento-tipo.dto';
 
 @Controller('eventos-tipos')
 export class EventoTipoController {
-  constructor(private readonly eventoTipoService: EventoTipoService) { }
+  constructor(private readonly eventoTipoService: EventoTipoService) {}
 
   @Post()
   @Permissao('evento_tipo_criar')

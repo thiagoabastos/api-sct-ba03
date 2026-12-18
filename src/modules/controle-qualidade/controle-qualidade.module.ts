@@ -8,4 +8,4 @@ import { ControleQualidadeService } from './controle-qualidade.service';
   providers: [ControleQualidadeService, PrismaService],
   exports: [ControleQualidadeService, PrismaService],
 })
-export class ControleQualidadeModule { }
+export class ControleQualidadeModule {}

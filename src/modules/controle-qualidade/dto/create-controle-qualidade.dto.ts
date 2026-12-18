@@ -6,11 +6,7 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
-import {
-  AvaliacaoMotorista,
-  AvaliacaoVeiculo,
-  SimNao,
-} from '@prisma/client';
+import { AvaliacaoMotorista, AvaliacaoVeiculo, SimNao } from '@prisma/client';
 
 export class CreateControleQualidadeDto {
   @IsNotEmpty({ message: 'organizarCarroId é obrigatório' })
@@ -29,7 +25,9 @@ export class CreateControleQualidadeDto {
 
   @IsOptional()
   @IsString({ message: 'Número do ônibus deve ser uma string' })
-  @MaxLength(10, { message: 'Número do ônibus deve ter no máximo 10 caracteres' })
+  @MaxLength(10, {
+    message: 'Número do ônibus deve ter no máximo 10 caracteres',
+  })
   numeroOnibus?: string;
 
   @IsOptional()
@@ -39,16 +37,18 @@ export class CreateControleQualidadeDto {
 
   @IsOptional()
   @IsString({ message: 'Telefone do motorista deve ser uma string' })
-  @MaxLength(20, { message: 'Telefone do motorista deve ter no máximo 20 caracteres' })
+  @MaxLength(20, {
+    message: 'Telefone do motorista deve ter no máximo 20 caracteres',
+  })
   telefoneMotorista?: string;
 
   @IsOptional()
   @IsEnum(AvaliacaoMotorista, { message: 'Aparência do motorista inválida' })
   aparenciaMotorista?: AvaliacaoMotorista;
 
-  @IsNotEmpty({ message: 'Educação do motorista é obrigatória' })
+  @IsOptional()
   @IsEnum(AvaliacaoMotorista, { message: 'Educação do motorista inválida' })
-  educacao: AvaliacaoMotorista;
+  educacao?: AvaliacaoMotorista | null;
 
   @IsOptional()
   @IsEnum(AvaliacaoVeiculo, { message: 'Condição dos pneus inválida' })
@@ -80,6 +80,8 @@ export class CreateControleQualidadeDto {
 
   @IsOptional()
   @IsString({ message: 'Informações adicionais devem ser uma string' })
-  @MaxLength(200, { message: 'Informações adicionais devem ter no máximo 200 caracteres' })
+  @MaxLength(200, {
+    message: 'Informações adicionais devem ter no máximo 200 caracteres',
+  })
   informacoesAdicionaisSugestoes?: string;
 }

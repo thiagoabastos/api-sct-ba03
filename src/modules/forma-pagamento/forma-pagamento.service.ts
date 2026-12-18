@@ -9,7 +9,7 @@ import { UpdateFormaPagamentoDto } from './dto/update-forma-pagamento.dto';
 
 @Injectable()
 export class FormaPagamentoService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateFormaPagamentoDto) {
     const existe = await this.prisma.formaPagamento.findFirst({
@@ -25,7 +25,7 @@ export class FormaPagamentoService {
 
   async findAll() {
     return this.prisma.formaPagamento.findMany({
-      orderBy: { nome: 'asc' },
+      orderBy: { id: 'asc' },
       include: {
         _count: { select: { pagamentos: true } },
       },
@@ -58,7 +58,9 @@ export class FormaPagamentoService {
         },
       });
       if (existe) {
-        throw new ConflictException(`Forma de pagamento "${dto.nome}" já existe`);
+        throw new ConflictException(
+          `Forma de pagamento "${dto.nome}" já existe`,
+        );
       }
     }
 

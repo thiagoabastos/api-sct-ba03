@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateNomeArranjoCongregacaoDto } from './dto/create-nome-arranjo-congregacao.dto';
 import { UpdateNomeArranjoCongregacaoDto } from './dto/update-nome-arranjo-congregacao.dto';
@@ -54,7 +55,7 @@ const SELECT_NOME = {
 
 @Injectable()
 export class NomeArranjoCongregacaoService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateNomeArranjoCongregacaoDto) {
     await this.validarArranjo(dto.arranjoCongregacaoId);
@@ -71,33 +72,43 @@ export class NomeArranjoCongregacaoService {
       throw new ConflictException('Pessoa já está cadastrada neste arranjo');
     }
 
-    return this.prisma.nomeArranjoCongregacao.create({
-      data: {
-        arranjoCongregacao: { connect: { id: dto.arranjoCongregacaoId } },
-        pessoa: { connect: { id: dto.pessoaId } },
-        menorIdade: dto.menorIdade,
-        sexta: dto.sexta,
-        sabado: dto.sabado,
-        domingo: dto.domingo,
-        carro: dto.carro,
-        carroSexta: dto.carroSexta,
-        carroSabado: dto.carroSabado,
-        carroDomingo: dto.carroDomingo,
-        ida: dto.ida,
-        idaSexta: dto.idaSexta,
-        idaSabado: dto.idaSabado,
-        idaDomingo: dto.idaDomingo,
-        volta: dto.volta,
-        voltaSexta: dto.voltaSexta,
-        voltaSabado: dto.voltaSabado,
-        voltaDomingo: dto.voltaDomingo,
-        observacao: dto.observacao,
-        observacaoSexta: dto.observacaoSexta,
-        observacaoSabado: dto.observacaoSabado,
-        observacaoDomingo: dto.observacaoDomingo,
-      },
-      select: SELECT_NOME,
-    });
+    try {
+      return await this.prisma.nomeArranjoCongregacao.create({
+        data: {
+          arranjoCongregacao: { connect: { id: dto.arranjoCongregacaoId } },
+          pessoa: { connect: { id: dto.pessoaId } },
+          menorIdade: dto.menorIdade,
+          sexta: dto.sexta,
+          sabado: dto.sabado,
+          domingo: dto.domingo,
+          carro: dto.carro,
+          carroSexta: dto.carroSexta,
+          carroSabado: dto.carroSabado,
+          carroDomingo: dto.carroDomingo,
+          ida: dto.ida,
+          idaSexta: dto.idaSexta,
+          idaSabado: dto.idaSabado,
+          idaDomingo: dto.idaDomingo,
+          volta: dto.volta,
+          voltaSexta: dto.voltaSexta,
+          voltaSabado: dto.voltaSabado,
+          voltaDomingo: dto.voltaDomingo,
+          observacao: dto.observacao,
+          observacaoSexta: dto.observacaoSexta,
+          observacaoSabado: dto.observacaoSabado,
+          observacaoDomingo: dto.observacaoDomingo,
+        },
+        select: SELECT_NOME,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw new ConflictException('Pessoa já está cadastrada neste arranjo');
+      }
+      throw error;
+    }
   }
 
   async findAll(filtros: NomeArranjoCongregacaoFiltros = {}) {

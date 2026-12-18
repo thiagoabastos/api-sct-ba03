@@ -11,8 +11,8 @@ export class SanitizePipe implements PipeTransform {
   private sanitize(value: unknown): unknown {
     if (typeof value === 'string') {
       return sanitizeHtml(value.trim(), {
-        allowedTags: [],        // remove TODAS as tags HTML
-        allowedAttributes: {},  // remove TODOS os atributos
+        allowedTags: [], // remove TODAS as tags HTML
+        allowedAttributes: {}, // remove TODOS os atributos
       });
     }
 

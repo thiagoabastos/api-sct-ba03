@@ -6,7 +6,7 @@ import {
   Matches,
   MaxLength,
   MinLength,
-  IsNotEmpty
+  IsNotEmpty,
 } from 'class-validator';
 
 export class CreateUsuarioDto {
@@ -26,14 +26,14 @@ export class CreateUsuarioDto {
   @MaxLength(15, { message: 'Celular deve ter no máximo 15 caracteres' })
   celular?: string;
 
-  @IsString({ message: 'Senha deve ser uma string' })
-  @MinLength(8, { message: 'Senha deve ter no mínimo 8 caracteres' })
-  @MaxLength(255, { message: 'Senha deve ter no máximo 255 caracteres' })
-  @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/, {
-    message:
-      'Senha deve conter ao menos uma letra maiúscula, uma minúscula, um número e um caractere especial',
-  })
-  senha: string;
+  // @IsString({ message: 'Senha deve ser uma string' })
+  // @MinLength(8, { message: 'Senha deve ter no mínimo 8 caracteres' })
+  // @MaxLength(255, { message: 'Senha deve ter no máximo 255 caracteres' })
+  // @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).+$/, {
+  //   message:
+  //     'Senha deve conter ao menos uma letra maiúscula, uma minúscula, um número e um caractere especial',
+  // })
+  // senha: string;
 
   @IsNotEmpty({ message: 'congregacaoId é obrigatório' })
   @IsInt({ message: 'congregacaoId deve ser um número inteiro' })

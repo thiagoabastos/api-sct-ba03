@@ -42,7 +42,9 @@ export class HierarquiaUsuarioGuard implements CanActivate {
       });
 
       if (!tipoCriado) {
-        throw new ForbiddenException('Tipo de usuário de destino não encontrado');
+        throw new ForbiddenException(
+          'Tipo de usuário de destino não encontrado',
+        );
       }
 
       if (!tiposPermitidos.includes(tipoCriado.nome)) {

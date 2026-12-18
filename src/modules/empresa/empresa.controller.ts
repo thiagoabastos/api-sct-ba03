@@ -18,7 +18,7 @@ import { UpdateEmpresaDto } from './dto/update-empresa.dto';
 
 @Controller('empresas')
 export class EmpresaController {
-  constructor(private readonly empresaService: EmpresaService) { }
+  constructor(private readonly empresaService: EmpresaService) {}
 
   @Post()
   @Permissao('empresa_criar')
@@ -48,10 +48,7 @@ export class EmpresaController {
 
   @Patch(':id')
   @Permissao('empresa_editar')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateEmpresaDto,
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateEmpresaDto) {
     return this.empresaService.update(id, dto);
   }
 

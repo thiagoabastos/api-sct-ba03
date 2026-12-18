@@ -17,7 +17,7 @@ import { UpdateAuditorioDto } from './dto/update-auditorio.dto';
 
 @Controller('auditorios')
 export class AuditorioController {
-  constructor(private readonly auditorioService: AuditorioService) { }
+  constructor(private readonly auditorioService: AuditorioService) {}
 
   @Post()
   @Permissao('auditorio_criar')

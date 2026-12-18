@@ -1,13 +1,15 @@
 import {
-  IsDecimal,
   IsEmail,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
   MinLength,
-  IsNotEmpty
+  IsNotEmpty,
+  IsNumber,
+  Min,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class CreateEmpresaDto {
   @IsNotEmpty({ message: 'Nome é obrigatório' })
@@ -29,17 +31,47 @@ export class CreateEmpresaDto {
   email?: string;
 
   @IsOptional()
-  @IsDecimal(
-    { decimal_digits: '1,2', force_decimal: false },
-    { message: 'Valor do ônibus deve ser um decimal válido (ex: 150.00)' },
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === '' || value === undefined) return undefined;
+    if (value === null) return null;
+    if (typeof value === 'string') {
+      const parsed = value.replace(',', '.');
+      const num = Number(parsed);
+      return isNaN(num) ? value : num;
+    }
+    if (typeof value === 'number') {
+      return value;
+    }
+    const num = Number(value);
+    return isNaN(num) ? value : num;
+  })
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Valor deve ser um número válido (ex: 30, 30.5 ou 30.55)' },
   )
+  @Min(0, { message: 'Valor não pode ser negativo' })
   valorOnibus?: number;
 
   @IsOptional()
-  @IsDecimal(
-    { decimal_digits: '1,2', force_decimal: false },
-    { message: 'Valor da passagem deve ser um decimal válido (ex: 25.50)' },
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === '' || value === undefined) return undefined;
+    if (value === null) return null;
+    if (typeof value === 'string') {
+      const parsed = value.replace(',', '.');
+      const num = Number(parsed);
+      return isNaN(num) ? value : num;
+    }
+    if (typeof value === 'number') {
+      return value;
+    }
+    const num = Number(value);
+    return isNaN(num) ? value : num;
+  })
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Valor deve ser um número válido (ex: 30, 30.5 ou 30.55)' },
   )
+  @Min(0, { message: 'Valor não pode ser negativo' })
   valorPassagem?: number;
 
   @IsOptional()

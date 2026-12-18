@@ -9,8 +9,14 @@ import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
 import { UpdateSenhaDto } from './dto/update-senha.dto';
+import { UpdatePerfilDto } from './dto/update-perfil.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
-import { UsuarioFiltros, UsuarioLogado } from './interfaces/usuario-filtros.interface';
+import {
+  CapitaoFiltros,
+  UsuarioFiltros,
+  UsuarioLogado,
+} from './interfaces/usuario-filtros.interface';
+import { HIERARQUIA_CRIACAO } from './usuario.constants';
 
 const SALT_ROUNDS = 10;
 
@@ -29,11 +35,11 @@ const SELECT_USUARIO = {
       id: true,
       nome: true,
       descricao: true,
-      permissoes: {
-        include: {
-          permissao: { select: { id: true, nome: true } },
-        },
-      },
+      // permissoes: {
+      //   include: {
+      //     permissao: { select: { id: true, nome: true } },
+      //   },
+      // },
     },
   },
 };
@@ -54,7 +60,7 @@ export class UsuarioService {
       throw new ConflictException(`E-mail "${dto.email}" já está em uso`);
     }
 
-    const senhaHash = await bcrypt.hash(dto.senha, SALT_ROUNDS);
+    const senhaHash = await bcrypt.hash('dfh4r8tbhsbs', SALT_ROUNDS);
 
     return this.prisma.usuario.create({
       data: {
@@ -70,15 +76,54 @@ export class UsuarioService {
     });
   }
 
-  async findAll(filtros: UsuarioFiltros = {}) {
-    const { nome, email, congregacaoId, tipoUsuarioId, page = 1, limit = 20 } = filtros;
+  async findAll(filtros: UsuarioFiltros = {}, usuarioLogado?: UsuarioLogado) {
+    const {
+      nome,
+      email,
+      congregacaoId,
+      tipoUsuarioId,
+      page = 1,
+      limit = 20,
+    } = filtros;
     const skip = (page - 1) * limit;
+
+    let tiposPermitidos: string[] | undefined;
+
+    if (usuarioLogado?.tipoUsuarioId) {
+      const tipoLogado = await this.prisma.tipoUsuario.findUnique({
+        where: { id: usuarioLogado.tipoUsuarioId },
+        select: { nome: true },
+      });
+
+      tiposPermitidos = tipoLogado
+        ? (HIERARQUIA_CRIACAO[tipoLogado.nome] ?? [])
+        : [];
+
+      if (tiposPermitidos.length === 0) {
+        return {
+          data: [],
+          meta: {
+            total: 0,
+            page,
+            limit,
+            totalPages: 0,
+          },
+        };
+      }
+    }
 
     const where = {
       ...(nome && { nome: { contains: nome, mode: 'insensitive' as const } }),
-      ...(email && { email: { contains: email, mode: 'insensitive' as const } }),
+      ...(email && {
+        email: { contains: email, mode: 'insensitive' as const },
+      }),
       ...(congregacaoId && { congregacaoId }),
       ...(tipoUsuarioId && { tipoUsuarioId }),
+      ...(tiposPermitidos && {
+        tipoUsuario: {
+          nome: { in: tiposPermitidos },
+        },
+      }),
     };
 
     const [data, total] = await this.prisma.$transaction([
@@ -118,6 +163,77 @@ export class UsuarioService {
 
   async findPerfil(usuarioLogado: UsuarioLogado) {
     return this.findOne(usuarioLogado.id);
+  }
+
+  async updatePerfil(usuarioLogado: UsuarioLogado, dto: UpdatePerfilDto) {
+    await this.findOne(usuarioLogado.id);
+
+    const emailNormalizado = dto.email?.trim().toLowerCase();
+
+    if (emailNormalizado) {
+      const existe = await this.prisma.usuario.findFirst({
+        where: { email: emailNormalizado, NOT: { id: usuarioLogado.id } },
+      });
+      if (existe) {
+        throw new ConflictException(
+          `E-mail "${emailNormalizado}" já está em uso`,
+        );
+      }
+    }
+
+    return this.prisma.usuario.update({
+      where: { id: usuarioLogado.id },
+      data: {
+        ...(dto.nome !== undefined && { nome: dto.nome }),
+        ...(emailNormalizado !== undefined && { email: emailNormalizado }),
+        ...(dto.celular !== undefined && { celular: dto.celular }),
+      },
+      select: SELECT_USUARIO,
+    });
+  }
+
+  async findCapitaes(filtros: CapitaoFiltros | number = {}) {
+    const options: CapitaoFiltros =
+      typeof filtros === 'number' ? { congregacaoId: filtros } : filtros;
+
+    const { congregacaoId, nome, page = 1, limit = 20 } = options;
+    const skip = (page - 1) * limit;
+
+    if (congregacaoId) {
+      await this.validarCongregacao(congregacaoId);
+    }
+
+    const where = {
+      ...(congregacaoId && { congregacaoId }),
+      ...(nome && { nome: { contains: nome, mode: 'insensitive' as const } }),
+      tipoUsuario: {
+        nome: {
+          contains: 'Capit',
+          mode: 'insensitive' as const,
+        },
+      },
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.usuario.findMany({
+        where,
+        orderBy: { nome: 'asc' },
+        skip,
+        take: limit,
+        select: SELECT_USUARIO,
+      }),
+      this.prisma.usuario.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async update(id: number, dto: UpdateUsuarioDto) {
@@ -173,7 +289,9 @@ export class UsuarioService {
 
     const mesmaSenha = await bcrypt.compare(dto.novaSenha, usuario.senha);
     if (mesmaSenha) {
-      throw new BadRequestException('A nova senha não pode ser igual à senha atual');
+      throw new BadRequestException(
+        'A nova senha não pode ser igual à senha atual',
+      );
     }
 
     const senhaHash = await bcrypt.hash(dto.novaSenha, SALT_ROUNDS);

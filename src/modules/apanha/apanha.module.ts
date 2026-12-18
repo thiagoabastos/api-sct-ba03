@@ -8,4 +8,4 @@ import { ApanhaService } from './apanha.service';
   providers: [ApanhaService, PrismaService],
   exports: [ApanhaService],
 })
-export class ApanhaModule { }
+export class ApanhaModule {}

@@ -18,7 +18,7 @@ import { UpdatePermissaoDto } from './dto/update-permissao.dto';
 
 @Controller('permissoes')
 export class PermissaoController {
-  constructor(private readonly permissaoService: PermissaoService) { }
+  constructor(private readonly permissaoService: PermissaoService) {}
 
   @Post()
   @Permissao('permissao_criar')

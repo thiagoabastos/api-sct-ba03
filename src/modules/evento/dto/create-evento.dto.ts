@@ -2,14 +2,16 @@ import {
   ArrayMinSize,
   IsArray,
   IsDateString,
-  IsDecimal,
   IsInt,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
   Matches,
+  Min,
   IsNotEmpty,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class CreateEventoDto {
   @IsNotEmpty({ message: 'eventoTipoId não pode ser vazio' })
@@ -27,14 +29,32 @@ export class CreateEventoDto {
   ano: string;
 
   @IsOptional()
-  @IsDecimal(
-    { decimal_digits: '1,2', force_decimal: false },
-    { message: 'Valor deve ser um decimal válido (ex: 150.00)' },
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === '' || value === undefined) return undefined;
+    if (value === null) return null;
+    if (typeof value === 'string') {
+      const parsed = value.replace(',', '.');
+      const num = Number(parsed);
+      return isNaN(num) ? value : num;
+    }
+    if (typeof value === 'number') {
+      return value;
+    }
+    const num = Number(value);
+    return isNaN(num) ? value : num;
+  })
+  @IsNumber(
+    { maxDecimalPlaces: 2 },
+    { message: 'Valor deve ser um número válido (ex: 30, 30.5 ou 30.55)' },
   )
+  @Min(0, { message: 'Valor não pode ser negativo' })
   valor?: number;
 
   @IsOptional()
-  @IsDateString({}, { message: 'Data do evento inválida (use formato ISO: YYYY-MM-DD)' })
+  @IsDateString(
+    {},
+    { message: 'Data do evento inválida (use formato ISO: YYYY-MM-DD)' },
+  )
   dataEvento?: string;
 
   @IsOptional()
@@ -57,8 +77,11 @@ export class CreateEventoDto {
   horarioSaidaOnibus?: string;
 
   @IsOptional()
-  @IsArray({ message: 'congregacaoIds deve ser um array' })
+  @IsArray({ message: 'congregacoesIds deve ser um array' })
   @ArrayMinSize(1, { message: 'Informe ao menos uma congregação' })
-  @IsInt({ each: true, message: 'Cada congregacaoId deve ser um número inteiro' })
-  congregacaoIds?: number[];
+  @IsInt({
+    each: true,
+    message: 'Cada congregacaoId deve ser um número inteiro',
+  })
+  congregacoesIds?: number[];
 }

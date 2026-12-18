@@ -7,16 +7,21 @@ import { JwtStrategy } from './jwt.strategy';
 import { PrismaService } from '../../prisma/prisma.service';
 import { StringValue } from 'ms';
 
+import { MailModule } from '../mail/mail.module';
+
 @Module({
-    imports: [
-        PassportModule,
-        JwtModule.register({
-            secret: process.env.JWT_SECRET,
-            signOptions: { expiresIn: (process.env.JWT_EXPIRES_IN ?? '7d') as StringValue },
-        }),
-    ],
-    controllers: [AuthController],
-    providers: [AuthService, JwtStrategy, PrismaService],
-    exports: [JwtModule],
+  imports: [
+    PassportModule,
+    MailModule,
+    JwtModule.register({
+      secret: process.env.JWT_SECRET,
+      signOptions: {
+        expiresIn: (process.env.JWT_EXPIRES_IN ?? '7d') as StringValue,
+      },
+    }),
+  ],
+  controllers: [AuthController],
+  providers: [AuthService, JwtStrategy, PrismaService],
+  exports: [JwtModule],
 })
-export class AuthModule { }
+export class AuthModule {}

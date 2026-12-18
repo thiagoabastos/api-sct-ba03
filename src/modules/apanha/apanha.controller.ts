@@ -18,7 +18,7 @@ import { UpdateApanhaDto } from './dto/update-apanha.dto';
 
 @Controller('apanhas')
 export class ApanhaController {
-  constructor(private readonly apanhaService: ApanhaService) { }
+  constructor(private readonly apanhaService: ApanhaService) {}
 
   @Post()
   @Permissao('apanha_criar')
@@ -27,7 +27,7 @@ export class ApanhaController {
   }
 
   @Get()
-  @Permissao('apanha_listar')
+  @Permissao('apanha_ver')
   findAll(
     @Query('local') local?: string,
     @Query('congregacaoId') congregacaoId?: string,
@@ -43,7 +43,7 @@ export class ApanhaController {
   }
 
   @Get('congregacao/:congregacaoId')
-  @Permissao('apanha_listar')
+  @Permissao('apanha_ver')
   findByCongregacao(
     @Param('congregacaoId', ParseIntPipe) congregacaoId: number,
   ) {
@@ -58,10 +58,7 @@ export class ApanhaController {
 
   @Patch(':id')
   @Permissao('apanha_editar')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateApanhaDto,
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateApanhaDto) {
     return this.apanhaService.update(id, dto);
   }
 

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -18,6 +19,7 @@ import { UsuarioLogado } from './interfaces/usuario-filtros.interface';
 import { HierarquiaUsuarioGuard } from './guards/hierarquia-usuario.guard';
 import { UsuarioService } from './usuario.service';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { UpdatePerfilDto } from './dto/update-perfil.dto';
 import { UpdateUsuarioDto } from './dto/update-usuario.dto';
 import { UpdateSenhaDto } from './dto/update-senha.dto';
 
@@ -27,7 +29,7 @@ interface RequestComUsuario extends Request {
 
 @Controller('usuarios')
 export class UsuarioController {
-  constructor(private readonly usuarioService: UsuarioService) { }
+  constructor(private readonly usuarioService: UsuarioService) {}
 
   // Qualquer um autenticado com permissão de criar
   // + HierarquiaUsuarioGuard valida o tipo que pode criar
@@ -41,6 +43,7 @@ export class UsuarioController {
   @Get()
   @Permissao('usuario_ver')
   findAll(
+    @Request() req: RequestComUsuario,
     @Query('nome') nome?: string,
     @Query('email') email?: string,
     @Query('congregacaoId') congregacaoId?: string,
@@ -48,14 +51,17 @@ export class UsuarioController {
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
-    return this.usuarioService.findAll({
-      nome,
-      email,
-      congregacaoId: congregacaoId ? Number(congregacaoId) : undefined,
-      tipoUsuarioId: tipoUsuarioId ? Number(tipoUsuarioId) : undefined,
-      page: page ? Number(page) : undefined,
-      limit: limit ? Number(limit) : undefined,
-    });
+    return this.usuarioService.findAll(
+      {
+        nome,
+        email,
+        congregacaoId: congregacaoId ? Number(congregacaoId) : undefined,
+        tipoUsuarioId: tipoUsuarioId ? Number(tipoUsuarioId) : undefined,
+        page: page ? Number(page) : undefined,
+        limit: limit ? Number(limit) : undefined,
+      },
+      req.user,
+    );
   }
 
   // Rota para o usuário logado ver o próprio perfil
@@ -63,6 +69,36 @@ export class UsuarioController {
   @Permissao('usuario_ver')
   findPerfil(@Request() req: RequestComUsuario) {
     return this.usuarioService.findPerfil(req.user);
+  }
+
+  // Rota para o usuário logado atualizar o próprio perfil (identificado pelo token)
+  @Post('perfil')
+  @HttpCode(HttpStatus.OK)
+  updatePerfil(
+    @Request() req: RequestComUsuario,
+    @Body() dto: UpdatePerfilDto,
+  ) {
+    return this.usuarioService.updatePerfil(req.user, dto);
+  }
+
+  @Get('get_capitaes')
+  @Permissao('usuario_ver')
+  getCapitaes(
+    @Query('congregacaoId') congregacaoId?: string,
+    @Query('nome') nome?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsedId = congregacaoId ? Number(congregacaoId) : undefined;
+    if (congregacaoId !== undefined && isNaN(parsedId as number)) {
+      throw new BadRequestException('congregacaoId deve ser um número');
+    }
+    return this.usuarioService.findCapitaes({
+      congregacaoId: parsedId,
+      nome,
+      page: page ? Number(page) : undefined,
+      limit: limit ? Number(limit) : undefined,
+    });
   }
 
   @Get(':id')
@@ -74,10 +110,7 @@ export class UsuarioController {
   @Patch(':id')
   @Permissao('usuario_editar')
   @UseGuards(HierarquiaUsuarioGuard)
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() dto: UpdateUsuarioDto,
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateUsuarioDto) {
     return this.usuarioService.update(id, dto);
   }
 

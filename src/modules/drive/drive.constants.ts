@@ -1,0 +1,2 @@
+export const GOOGLE_DRIVE_CLIENT = 'GOOGLE_DRIVE_CLIENT';
+export const DEFAULT_DRIVE_FOLDER_ID = process.env.GOOGLE_DRIVE_FOLDER_ID || '';

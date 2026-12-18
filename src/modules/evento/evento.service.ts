@@ -34,30 +34,36 @@ const SELECT_EVENTO = {
 
 @Injectable()
 export class EventoService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateEventoDto) {
     await this.validarEventoTipo(dto.eventoTipoId);
     if (dto.auditorioId) await this.validarAuditorio(dto.auditorioId);
-    if (dto.congregacaoIds?.length) {
-      await this.validarCongregacoes(dto.congregacaoIds);
+    if (dto.congregacoesIds?.length) {
+      await this.validarCongregacoes(dto.congregacoesIds);
     }
 
-    const { congregacaoIds, ...dadosEvento } = dto;
+    const { congregacoesIds, ...dadosEvento } = dto;
 
     return this.prisma.evento.create({
       data: {
         ...dadosEvento,
         dataEvento: dto.dataEvento ? new Date(dto.dataEvento) : undefined,
-        dataLimiteNome: dto.dataLimiteNome ? new Date(dto.dataLimiteNome) : undefined,
-        dataLimitePagamento: dto.dataLimitePagamento ? new Date(dto.dataLimitePagamento) : undefined,
-        dataLimiteDeposito: dto.dataLimiteDeposito ? new Date(dto.dataLimiteDeposito) : undefined,
-        congregacoes: congregacaoIds?.length
+        dataLimiteNome: dto.dataLimiteNome
+          ? new Date(dto.dataLimiteNome)
+          : undefined,
+        dataLimitePagamento: dto.dataLimitePagamento
+          ? new Date(dto.dataLimitePagamento)
+          : undefined,
+        dataLimiteDeposito: dto.dataLimiteDeposito
+          ? new Date(dto.dataLimiteDeposito)
+          : undefined,
+        congregacoes: congregacoesIds?.length
           ? {
-            create: congregacaoIds.map((congregacaoId) => ({
-              congregacao: { connect: { id: congregacaoId } },
-            })),
-          }
+              create: congregacoesIds.map((congregacaoId) => ({
+                congregacao: { connect: { id: congregacaoId } },
+              })),
+            }
           : undefined,
       },
       select: SELECT_EVENTO,
@@ -65,7 +71,14 @@ export class EventoService {
   }
 
   async findAll(filtros: EventoFiltros = {}) {
-    const { ano, eventoTipoId, auditorioId, congregacaoId, page = 1, limit = 8 } = filtros;
+    const {
+      ano,
+      eventoTipoId,
+      auditorioId,
+      congregacaoId,
+      page = 1,
+      limit = 8,
+    } = filtros;
     const skip = (page - 1) * limit;
 
     const where = {
@@ -120,27 +133,33 @@ export class EventoService {
 
     if (dto.eventoTipoId) await this.validarEventoTipo(dto.eventoTipoId);
     if (dto.auditorioId) await this.validarAuditorio(dto.auditorioId);
-    if (dto.congregacaoIds?.length) {
-      await this.validarCongregacoes(dto.congregacaoIds);
+    if (dto.congregacoesIds?.length) {
+      await this.validarCongregacoes(dto.congregacoesIds);
     }
 
-    const { congregacaoIds, ...dadosEvento } = dto;
+    const { congregacoesIds, ...dadosEvento } = dto;
 
     return this.prisma.evento.update({
       where: { id },
       data: {
         ...dadosEvento,
         dataEvento: dto.dataEvento ? new Date(dto.dataEvento) : undefined,
-        dataLimiteNome: dto.dataLimiteNome ? new Date(dto.dataLimiteNome) : undefined,
-        dataLimitePagamento: dto.dataLimitePagamento ? new Date(dto.dataLimitePagamento) : undefined,
-        dataLimiteDeposito: dto.dataLimiteDeposito ? new Date(dto.dataLimiteDeposito) : undefined,
-        congregacoes: congregacaoIds
+        dataLimiteNome: dto.dataLimiteNome
+          ? new Date(dto.dataLimiteNome)
+          : undefined,
+        dataLimitePagamento: dto.dataLimitePagamento
+          ? new Date(dto.dataLimitePagamento)
+          : undefined,
+        dataLimiteDeposito: dto.dataLimiteDeposito
+          ? new Date(dto.dataLimiteDeposito)
+          : undefined,
+        congregacoes: congregacoesIds
           ? {
-            deleteMany: {},
-            create: congregacaoIds.map((congregacaoId) => ({
-              congregacao: { connect: { id: congregacaoId } },
-            })),
-          }
+              deleteMany: {},
+              create: congregacoesIds.map((congregacaoId) => ({
+                congregacao: { connect: { id: congregacaoId } },
+              })),
+            }
           : undefined,
       },
       select: SELECT_EVENTO,
@@ -156,7 +175,9 @@ export class EventoService {
     });
 
     if (jaVinculada) {
-      throw new ConflictException('Congregação já está vinculada a este evento');
+      throw new ConflictException(
+        'Congregação já está vinculada a este evento',
+      );
     }
 
     return this.prisma.eventoCongregacao.create({
@@ -171,13 +192,18 @@ export class EventoService {
     });
   }
 
-  async removerCongregacao(eventoId: number, congregacaoId: number): Promise<void> {
+  async removerCongregacao(
+    eventoId: number,
+    congregacaoId: number,
+  ): Promise<void> {
     const vinculo = await this.prisma.eventoCongregacao.findFirst({
       where: { eventoId, congregacaoId },
     });
 
     if (!vinculo) {
-      throw new NotFoundException('Congregação não está vinculada a este evento');
+      throw new NotFoundException(
+        'Congregação não está vinculada a este evento',
+      );
     }
 
     await this.prisma.eventoCongregacao.deleteMany({
@@ -205,7 +231,7 @@ export class EventoService {
     if (evento._count.arranjos > 0 || evento._count.organizarCarros > 0) {
       throw new ConflictException(
         `Evento possui ${evento._count.arranjos} arranjo(s) e ` +
-        `${evento._count.organizarCarros} organização(ões) de carro vinculados e não pode ser excluído`,
+          `${evento._count.organizarCarros} organização(ões) de carro vinculados e não pode ser excluído`,
       );
     }
 

@@ -8,4 +8,4 @@ import { CongregacaoService } from './congregacao.service';
   providers: [CongregacaoService, PrismaService],
   exports: [CongregacaoService],
 })
-export class CongregacaoModule { }
+export class CongregacaoModule {}

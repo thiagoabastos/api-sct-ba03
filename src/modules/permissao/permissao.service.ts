@@ -11,7 +11,7 @@ import { PermissaoFiltros } from './interfaces/permissao-filtros.interface';
 
 @Injectable()
 export class PermissaoService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreatePermissaoDto): Promise<Permissao> {
     const existe = await this.prisma.permissao.findUnique({
@@ -59,7 +59,9 @@ export class PermissaoService {
     };
   }
 
-  async findOne(id: number): Promise<Permissao & { tiposUsuarios: { usuarioTipoId: number }[] }> {
+  async findOne(
+    id: number,
+  ): Promise<Permissao & { tiposUsuarios: { usuarioTipoId: number }[] }> {
     const permissao = await this.prisma.permissao.findUnique({
       where: { id },
       include: {

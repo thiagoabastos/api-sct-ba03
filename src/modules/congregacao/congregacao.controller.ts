@@ -18,7 +18,7 @@ import { UpdateCongregacaoDto } from './dto/update-congregacao.dto';
 
 @Controller('congregacoes')
 export class CongregacaoController {
-  constructor(private readonly congregacaoService: CongregacaoService) { }
+  constructor(private readonly congregacaoService: CongregacaoService) {}
 
   @Post()
   @Permissao('congregacao_criar')
@@ -30,11 +30,13 @@ export class CongregacaoController {
   @Permissao('congregacao_ver')
   findAll(
     @Query('nome') nome?: string,
+    @Query('complexoId') complexoId?: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
   ) {
     return this.congregacaoService.findAll({
       nome,
+      complexoId: complexoId ? Number(complexoId) : undefined,
       page: page ? Number(page) : undefined,
       limit: limit ? Number(limit) : undefined,
     });

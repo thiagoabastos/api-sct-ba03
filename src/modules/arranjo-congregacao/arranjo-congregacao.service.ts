@@ -44,15 +44,53 @@ const SELECT_ARRANJO = {
   },
 };
 
+const SELECT_NOMES_ARRANJO = {
+  orderBy: { pessoa: { nome: 'asc' } },
+  select: {
+    id: true,
+    menorIdade: true,
+    sexta: true,
+    sabado: true,
+    domingo: true,
+    carro: true,
+    carroSexta: true,
+    carroSabado: true,
+    carroDomingo: true,
+    ida: true,
+    idaSexta: true,
+    idaSabado: true,
+    idaDomingo: true,
+    volta: true,
+    voltaSexta: true,
+    voltaSabado: true,
+    voltaDomingo: true,
+    observacao: true,
+    observacaoSexta: true,
+    observacaoSabado: true,
+    observacaoDomingo: true,
+    pessoa: { select: { id: true, nome: true } },
+  },
+} as const;
+
+const SELECT_PAGAMENTOS_ARRANJO = {
+  orderBy: { createdAt: 'desc' },
+  select: {
+    id: true,
+    valor: true,
+    createdAt: true,
+    formaPagamento: { select: { id: true, nome: true } },
+  },
+} as const;
+
 @Injectable()
 export class ArranjoCongregacaoService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(private readonly prisma: PrismaService) {}
 
   async create(dto: CreateArranjoCongregacaoDto, usuarioLogado: UsuarioLogado) {
     await this.validarCongregacao(dto.congregacaoId);
     await this.validarEvento(dto.eventoId);
 
-    const existe = await this.prisma.arranjoCongregacao.findFirst({
+    /* const existe = await this.prisma.arranjoCongregacao.findFirst({
       where: { congregacaoId: dto.congregacaoId, eventoId: dto.eventoId },
     });
 
@@ -60,7 +98,7 @@ export class ArranjoCongregacaoService {
       throw new ConflictException(
         'Já existe um arranjo para essa congregação neste evento',
       );
-    }
+    } */
 
     return this.prisma.arranjoCongregacao.create({
       data: {
@@ -92,7 +130,11 @@ export class ArranjoCongregacaoService {
         orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
-        select: SELECT_ARRANJO,
+        select: {
+          ...SELECT_ARRANJO,
+          nomes: SELECT_NOMES_ARRANJO,
+          pagamentos: SELECT_PAGAMENTOS_ARRANJO,
+        },
       }),
       this.prisma.arranjoCongregacao.count({ where }),
     ]);
@@ -108,42 +150,8 @@ export class ArranjoCongregacaoService {
       where: { id },
       select: {
         ...SELECT_ARRANJO,
-        nomes: {
-          orderBy: { pessoa: { nome: 'asc' } },
-          select: {
-            id: true,
-            menorIdade: true,
-            sexta: true,
-            sabado: true,
-            domingo: true,
-            carro: true,
-            carroSexta: true,
-            carroSabado: true,
-            carroDomingo: true,
-            ida: true,
-            idaSexta: true,
-            idaSabado: true,
-            idaDomingo: true,
-            volta: true,
-            voltaSexta: true,
-            voltaSabado: true,
-            voltaDomingo: true,
-            observacao: true,
-            observacaoSexta: true,
-            observacaoSabado: true,
-            observacaoDomingo: true,
-            pessoa: { select: { id: true, nome: true } },
-          },
-        },
-        pagamentos: {
-          orderBy: { createdAt: 'desc' },
-          select: {
-            id: true,
-            valor: true,
-            createdAt: true,
-            formaPagamento: { select: { id: true, nome: true } },
-          },
-        },
+        nomes: SELECT_NOMES_ARRANJO,
+        pagamentos: SELECT_PAGAMENTOS_ARRANJO,
       },
     });
 

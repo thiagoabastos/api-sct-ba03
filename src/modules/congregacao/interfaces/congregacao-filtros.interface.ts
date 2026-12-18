@@ -1,5 +1,6 @@
 export interface CongregacaoFiltros {
-    nome?: string;
-    page?: number;
-    limit?: number;
+  nome?: string;
+  complexoId?: number;
+  page?: number;
+  limit?: number;
 }
