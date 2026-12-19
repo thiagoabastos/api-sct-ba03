@@ -17,6 +17,7 @@ export class AuthService {
 
   async enviarSenhaEmail(dto: EnviarSenhaEmailDto) {
     const mensagemPadrao = {
+      error: '',
       message:
         'Se o e-mail informado estiver cadastrado, uma senha de 6 dígitos foi enviada.',
     };
@@ -28,6 +29,7 @@ export class AuthService {
 
     // Por questão de segurança, sempre retorna mensagem de sucesso mesmo se o e-mail não existir
     if (!usuario) {
+      mensagemPadrao.error = 'Erro no banco de dados'; // Aviso falso só para identificação
       return mensagemPadrao;
     }
 
@@ -48,11 +50,17 @@ export class AuthService {
     });
 
     // Envia o e-mail com o código de 6 dígitos
-    await this.mailService.enviarCodigoAcesso(
+    const resultadoEnvio = await this.mailService.enviarCodigoAcesso(
       usuario.email,
       codigoNumerico,
       usuario.nome,
     );
+
+    if (!resultadoEnvio.enviado) {
+      mensagemPadrao.error =
+        resultadoEnvio.erro ??
+        'Erro ao enviar o e-mail com o código de acesso.';
+    }
 
     return mensagemPadrao;
   }

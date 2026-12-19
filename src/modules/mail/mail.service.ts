@@ -36,10 +36,17 @@ export class MailService {
     destinatario: string,
     codigo: string,
     nomeUsuario?: string,
-  ): Promise<boolean> {
+  ): Promise<{ enviado: boolean; erro?: string }> {
     const assunto = 'SCT BA-03 - Seu código de acesso';
 
     if (!this.transporter) {
+      if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
+        const erroConfig =
+          'Serviço de e-mail (SMTP) não configurado nas variáveis de ambiente.';
+        this.logger.error(erroConfig);
+        return { enviado: false, erro: erroConfig };
+      }
+
       this.logger.log(`
 ============================================================
 📧 [E-MAIL DE ACESSO - SIMULAÇÃO EM DESENVOLVIMENTO]
@@ -49,7 +56,7 @@ Código de Acesso: [ ${codigo} ]
 Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocaleTimeString('pt-BR')})
 ============================================================
 `);
-      return true;
+      return { enviado: true };
     }
 
     try {
@@ -122,13 +129,15 @@ Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocal
       this.logger.log(
         `E-mail com código enviado com sucesso para ${destinatario}`,
       );
-      return true;
+      return { enviado: true };
     } catch (error) {
+      const mensagemErro =
+        error instanceof Error ? error.message : String(error);
       this.logger.error(
-        `Falha ao enviar e-mail para ${destinatario}: ${error.message}`,
-        error.stack,
+        `Falha ao enviar e-mail para ${destinatario}: ${mensagemErro}`,
+        error instanceof Error ? error.stack : undefined,
       );
-      return false;
+      return { enviado: false, erro: mensagemErro };
     }
   }
 

@@ -678,6 +678,7 @@ export interface EnviarSugestaoDto {
 // ============================================================================
 
 export interface EnviarSenhaEmailResponse {
+    error?: string;
     message: string;
 }
 
