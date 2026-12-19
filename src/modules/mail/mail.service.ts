@@ -7,28 +7,75 @@ import * as nodemailer from 'nodemailer';
 export class MailService {
   private readonly logger = new Logger(MailService.name);
   private transporter: nodemailer.Transporter | null = null;
+  private readonly resendApiKey: string | undefined;
+
+  private cleanEnv(value?: string): string | undefined {
+    const trimmed = value?.trim();
+    if (!trimmed) return undefined;
+    return trimmed.replace(/^["']|["']$/g, '');
+  }
 
   constructor() {
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT ?? 587);
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-    const secure = process.env.SMTP_SECURE === 'true';
+    this.resendApiKey = this.cleanEnv(process.env.RESEND_API_KEY);
+
+    const host = this.cleanEnv(process.env.SMTP_HOST);
+    const port = Number(this.cleanEnv(process.env.SMTP_PORT) ?? 587);
+    const user = this.cleanEnv(process.env.SMTP_USER);
+    const pass = this.cleanEnv(process.env.SMTP_PASS);
+    const secureEnv = this.cleanEnv(process.env.SMTP_SECURE)?.toLowerCase();
+    const secure = port === 465 ? true : secureEnv === 'true';
+
+    if (this.resendApiKey) {
+      this.logger.log('Serviço de e-mail configurado via API HTTP (Resend)');
+    }
 
     if (host && user && pass) {
       this.transporter = nodemailer.createTransport({
         host,
         port,
         secure,
+        requireTLS: port === 587,
+        pool: false,
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
         auth: { user, pass },
       });
       this.logger.log(
-        `Serviço de e-mail configurado via SMTP (${host}:${port})`,
+        `Serviço de e-mail configurado via SMTP (${host}:${port}, secure=${secure})`,
       );
-    } else {
+    } else if (!this.resendApiKey) {
       this.logger.warn(
         'SMTP não configurado no .env. Os e-mails serão exibidos no console do servidor para desenvolvimento.',
       );
+    }
+  }
+
+  private async sendViaResend(payload: {
+    from: string;
+    to: string;
+    subject: string;
+    html: string;
+    attachments?: Array<{ filename: string; content: string; contentId?: string }>;
+  }): Promise<void> {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.resendApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: payload.from,
+        to: [payload.to],
+        subject: payload.subject,
+        html: payload.html,
+        attachments: payload.attachments?.length ? payload.attachments : undefined,
+      }),
+    });
+
+    if (!response.ok) {
+      const body = await response.text();
+      throw new Error(`Resend API (${response.status}): ${body}`);
     }
   }
 
@@ -39,10 +86,10 @@ export class MailService {
   ): Promise<{ enviado: boolean; erro?: string }> {
     const assunto = 'SCT BA-03 - Seu código de acesso';
 
-    if (!this.transporter) {
+    if (!this.resendApiKey && !this.transporter) {
       if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
         const erroConfig =
-          'Serviço de e-mail (SMTP) não configurado nas variáveis de ambiente.';
+          'Serviço de e-mail (SMTP ou RESEND_API_KEY) não configurado nas variáveis de ambiente.';
         this.logger.error(erroConfig);
         return { enviado: false, erro: erroConfig };
       }
@@ -61,7 +108,8 @@ Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocal
 
     try {
       const remetente =
-        process.env.MAIL_FROM ?? 'SCT BA-03 <nao-responda@sctcircuito.com.br>';
+        this.cleanEnv(process.env.MAIL_FROM) ??
+        'SCT BA-03 <nao-responda@sctcircuito.com.br>';
 
       const candidatePaths = [
         path.resolve(__dirname, '../../assets/logo-sct-ba03.png'),
@@ -110,21 +158,36 @@ Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocal
 </html>
 `;
 
-      await this.transporter.sendMail({
-        from: remetente,
-        to: destinatario,
-        subject: assunto,
-        html,
-        attachments: logoPath
-          ? [
-              {
-                filename: 'logo-sct-ba03.png',
-                path: logoPath,
-                cid: 'logo-sct-ba03',
-              },
-            ]
-          : [],
-      });
+      if (this.resendApiKey) {
+        const resendHtml = hasLogo
+          ? html.replace(
+              '<img src="cid:logo-sct-ba03" alt="SCT BA-03" class="logo-img" />',
+              '',
+            )
+          : html;
+        await this.sendViaResend({
+          from: remetente,
+          to: destinatario,
+          subject: assunto,
+          html: resendHtml,
+        });
+      } else if (this.transporter) {
+        await this.transporter.sendMail({
+          from: remetente,
+          to: destinatario,
+          subject: assunto,
+          html,
+          attachments: logoPath
+            ? [
+                {
+                  filename: 'logo-sct-ba03.png',
+                  path: logoPath,
+                  cid: 'logo-sct-ba03',
+                },
+              ]
+            : [],
+        });
+      }
 
       this.logger.log(
         `E-mail com código enviado com sucesso para ${destinatario}`,
@@ -150,7 +213,7 @@ Validade: 15 minutos (Expira em: ${new Date(Date.now() + 15 * 60 * 1000).toLocal
       process.env.MAIL_DEVELOPER ?? 'desenvolvedor@sctcircuito.com.br';
     const assunto = `[SCT BA-03] Relato de usuário: ${remetenteEmail}`;
 
-    if (!this.transporter) {
+    if (!this.resendApiKey && !this.transporter) {
       this.logger.log(`
 ============================================================
 💬 [MENSAGEM DE SUPORTE/SUGESTÃO RECEBIDA]
@@ -164,20 +227,32 @@ Imagem Anexa: ${imagemUrl ?? 'Nenhuma'}
     }
 
     try {
-      await this.transporter.sendMail({
-        from:
-          process.env.MAIL_FROM ??
-          'SCT BA-03 <nao-responda@sctcircuito.com.br>',
-        to: destinatario,
-        subject: assunto,
-        html: `
+      const remetente =
+        this.cleanEnv(process.env.MAIL_FROM) ??
+        'SCT BA-03 <nao-responda@sctcircuito.com.br>';
+      const html = `
                     <h3>Novo Relato ou Sugestão de Usuário</h3>
                     <p><strong>Enviado por:</strong> ${remetenteEmail}</p>
                     <p><strong>Mensagem:</strong></p>
                     <blockquote style="background:#f1f5f9;padding:12px;border-left:4px solid #3b82f6;">${mensagem}</blockquote>
                     ${imagemUrl ? `<p><strong>Imagem / Anexo:</strong> <a href="${imagemUrl}" target="_blank">${imagemUrl}</a></p>` : ''}
-                `,
-      });
+                `;
+
+      if (this.resendApiKey) {
+        await this.sendViaResend({
+          from: remetente,
+          to: destinatario,
+          subject: assunto,
+          html,
+        });
+      } else if (this.transporter) {
+        await this.transporter.sendMail({
+          from: remetente,
+          to: destinatario,
+          subject: assunto,
+          html,
+        });
+      }
       return true;
     } catch (error) {
       this.logger.error(`Erro ao enviar mensagem de suporte: ${error.message}`);
@@ -219,7 +294,8 @@ Arquivo Anexo: ${dados.arquivo ? `${dados.arquivo.originalname} (${dados.arquivo
 
     try {
       const remetente =
-        process.env.MAIL_FROM ?? 'SCT BA-03 <nao-responda@sctcircuito.com.br>';
+        this.cleanEnv(process.env.MAIL_FROM) ??
+        'SCT BA-03 <nao-responda@sctcircuito.com.br>';
 
       const html = `
 <!DOCTYPE html>
@@ -303,13 +379,30 @@ Arquivo Anexo: ${dados.arquivo ? `${dados.arquivo.originalname} (${dados.arquivo
           ]
         : [];
 
-      await this.transporter.sendMail({
-        from: remetente,
-        to: destinatario,
-        subject: assunto,
-        html,
-        attachments,
-      });
+      if (this.resendApiKey) {
+        await this.sendViaResend({
+          from: remetente,
+          to: destinatario,
+          subject: assunto,
+          html,
+          attachments: dados.arquivo
+            ? [
+                {
+                  filename: dados.arquivo.originalname,
+                  content: dados.arquivo.buffer.toString('base64'),
+                },
+              ]
+            : undefined,
+        });
+      } else if (this.transporter) {
+        await this.transporter.sendMail({
+          from: remetente,
+          to: destinatario,
+          subject: assunto,
+          html,
+          attachments,
+        });
+      }
 
       this.logger.log(
         `E-mail de sugestão/relato enviado com sucesso para ${destinatario}`,
