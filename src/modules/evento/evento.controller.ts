@@ -69,7 +69,7 @@ export class EventoController {
   }
 
   @Delete(':id/congregacoes/:congregacaoId')
-  @Permissao('evento_editar')
+  @Permissao('evento_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerCongregacao(
     @Param('id', ParseIntPipe) id: number,

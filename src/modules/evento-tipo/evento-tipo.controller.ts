@@ -56,7 +56,7 @@ export class EventoTipoController {
   }
 
   @Delete(':id')
-  @Permissao('evento_tipo_editar')
+  @Permissao('evento_tipo_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.eventoTipoService.remove(id);

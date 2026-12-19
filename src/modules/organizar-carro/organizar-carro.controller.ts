@@ -107,7 +107,7 @@ export class OrganizarCarroController {
   }
 
   @Delete(':id/apanhas/:apanhaId')
-  @Permissao('organizar_carro_editar')
+  @Permissao('organizar_carro_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerApanha(
     @Param('id', ParseIntPipe) id: number,
@@ -142,7 +142,7 @@ export class OrganizarCarroController {
   }
 
   @Delete(':id/ajustes-passageiros/:ajusteId')
-  @Permissao('organizar_carro_editar')
+  @Permissao('organizar_carro_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   removerAjustePassageiro(
     @Param('id', ParseIntPipe) id: number,
@@ -152,7 +152,7 @@ export class OrganizarCarroController {
   }
 
   @Delete(':id')
-  @Permissao('organizar_carro_editar')
+  @Permissao('organizar_carro_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.organizarCarroService.remove(id);
@@ -206,7 +206,7 @@ export class OrganizarCarroController {
   }
 
   @Delete('apanhas/:id')
-  @Permissao('organizar_carro_editar')
+  @Permissao('organizar_carro_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   removeApanha(@Param('id', ParseIntPipe) id: number) {
     return this.apanhaService.remove(id);

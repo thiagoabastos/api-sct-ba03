@@ -47,7 +47,7 @@ export class FormaPagamentoController {
   }
 
   @Delete(':id')
-  @Permissao('config_geral_editar')
+  @Permissao('config_geral_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.formaPagamentoService.remove(id);

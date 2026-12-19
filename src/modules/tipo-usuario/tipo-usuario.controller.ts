@@ -56,7 +56,7 @@ export class TipoUsuarioController {
   }
 
   @Delete(':id')
-  @Permissao('tipo_usuario_editar')
+  @Permissao('tipo_usuario_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.tipoUsuarioService.remove(id);

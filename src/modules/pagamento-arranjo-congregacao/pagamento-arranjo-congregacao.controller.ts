@@ -71,7 +71,7 @@ export class PagamentoArranjoCongregacaoController {
   }
 
   @Delete(':id')
-  @Permissao('arranjo_editar')
+  @Permissao('arranjo_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.pagamentoService.remove(id);

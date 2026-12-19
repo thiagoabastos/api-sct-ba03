@@ -80,7 +80,7 @@ export class NomeArranjoCongregacaoController {
   }
 
   @Delete(':id')
-  @Permissao('arranjo_editar')
+  @Permissao('arranjo_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.nomeArranjoService.remove(id);

@@ -47,7 +47,7 @@ export class AuditorioController {
   }
 
   @Delete(':id')
-  @Permissao('auditorio_editar')
+  @Permissao('auditorio_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.auditorioService.remove(id);

@@ -53,7 +53,7 @@ export class EmpresaController {
   }
 
   @Delete(':id')
-  @Permissao('empresa_editar')
+  @Permissao('empresa_excluir')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIntPipe) id: number) {
     return this.empresaService.remove(id);
