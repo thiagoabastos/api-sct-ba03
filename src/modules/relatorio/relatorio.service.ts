@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { calcularResumoCobrancaArranjo } from '../arranjo-congregacao/utils/calculo-arranjo.util';
 
 @Injectable()
 export class RelatorioService {
@@ -156,9 +157,13 @@ export class RelatorioService {
 
     const resultado = congregações.map((c) => {
       const todosNomes = c.arranjos.flatMap((a) => a.nomes);
-      // Menores de idade não entram no cálculo de pagamento
-      const pagantes = todosNomes.filter((n) => !n.menorIdade).length;
-      const valorDevido = pagantes * valorPassagem;
+      // Menores de idade não entram no cálculo; em congresso multiplica pelos dias
+      const { totalPessoas: pagantes, totalDevido: valorDevido } =
+        calcularResumoCobrancaArranjo(
+          todosNomes,
+          valorPassagem,
+          evento.eventoTipo.tipo,
+        );
 
       const todosPagamentos = c.arranjos.flatMap((a) => a.pagamentos);
       const valorPago = todosPagamentos.reduce(
@@ -263,6 +268,7 @@ export class RelatorioService {
   async getFinanceiroCongregacao(eventoId: number, congregacaoId: number) {
     const evento = await this.prisma.evento.findUnique({
       where: { id: eventoId },
+      include: { eventoTipo: true },
     });
 
     if (!evento) {
@@ -282,8 +288,12 @@ export class RelatorioService {
     });
 
     const todosNomes = arranjos.flatMap((a) => a.nomes);
-    const pagantes = todosNomes.filter((n) => !n.menorIdade).length;
-    const custoTotal = pagantes * valorPassagem;
+    const { totalPessoas: pagantes, totalDevido: custoTotal } =
+      calcularResumoCobrancaArranjo(
+        todosNomes,
+        valorPassagem,
+        evento.eventoTipo.tipo,
+      );
 
     const todosPagamentos = arranjos.flatMap((a) => a.pagamentos);
     const totalPago = todosPagamentos.reduce(
