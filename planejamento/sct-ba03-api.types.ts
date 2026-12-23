@@ -839,6 +839,10 @@ export interface ApiEndpointsMap {
         req: LoginDto;
         res: LoginResponse;
     };
+    'POST /api/auth/refresh': {
+        req: void;
+        res: LoginResponse;
+    };
 
     // Configurações Gerais
     'GET /api/configuracoes-gerais': {

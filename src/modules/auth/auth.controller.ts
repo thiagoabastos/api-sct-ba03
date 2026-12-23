@@ -29,6 +29,12 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refresh(@Request() req: any) {
+    return this.authService.refresh(req.user.id);
+  }
+
   @Get('me')
   me(@Request() req: any) {
     return this.authService.me(req.user.id);

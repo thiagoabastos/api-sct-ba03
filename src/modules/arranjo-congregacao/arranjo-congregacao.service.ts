@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { StatusPagamento } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { calcularResumoCobrancaArranjo } from './utils/calculo-arranjo.util';
 import { CreateArranjoCongregacaoDto } from './dto/create-arranjo-congregacao.dto';
 import { UpdateArranjoCongregacaoDto } from './dto/update-arranjo-congregacao.dto';
 import { ArranjoCongregacaoFiltros } from './interfaces/arranjo-filtros.interface';
@@ -166,8 +167,11 @@ export class ArranjoCongregacaoService {
     );
 
     const valorEvento = Number(arranjo.evento.valor ?? 0);
-    const totalPessoas = arranjo.nomes.length;
-    const totalDevido = valorEvento * totalPessoas;
+    const { totalPessoas, totalDevido } = calcularResumoCobrancaArranjo(
+      arranjo.nomes,
+      valorEvento,
+      arranjo.evento.eventoTipo.tipo,
+    );
 
     return {
       ...arranjo,

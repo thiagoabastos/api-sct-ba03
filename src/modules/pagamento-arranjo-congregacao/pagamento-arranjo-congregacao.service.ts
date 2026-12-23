@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { StatusPagamento } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { calcularResumoCobrancaArranjo } from '../arranjo-congregacao/utils/calculo-arranjo.util';
 import { CreatePagamentoArranjoCongregacaoDto } from './dto/create-pagamento-arranjo-congregacao.dto';
 import { UpdatePagamentoArranjoCongregacaoDto } from './dto/update-pagamento-arranjo-congregacao.dto';
 import { PagamentoArranjoCongregacaoFiltros } from './interfaces/pagamento-arranjo-filtros.interface';
@@ -228,18 +229,34 @@ export class PagamentoArranjoCongregacaoService {
     const arranjo = await this.prisma.arranjoCongregacao.findUnique({
       where: { id: arranjoCongregacaoId },
       include: {
-        evento: { select: { valor: true } },
+        evento: {
+          select: {
+            valor: true,
+            eventoTipo: { select: { tipo: true } },
+          },
+        },
         pagamentos: { select: { valor: true } },
-        _count: { select: { nomes: true } },
+        nomes: {
+          select: {
+            menorIdade: true,
+            sexta: true,
+            sabado: true,
+            domingo: true,
+          },
+        },
       },
     });
 
     if (!arranjo || !arranjo.evento.valor) return;
 
-    const totalPessoas = arranjo._count.nomes;
+    const { totalPessoas, totalDevido } = calcularResumoCobrancaArranjo(
+      arranjo.nomes,
+      Number(arranjo.evento.valor),
+      arranjo.evento.eventoTipo.tipo,
+    );
+
     if (totalPessoas === 0) return;
 
-    const totalDevido = Number(arranjo.evento.valor) * totalPessoas;
     const totalPago = arranjo.pagamentos.reduce(
       (sum, p) => sum + Number(p.valor),
       0,

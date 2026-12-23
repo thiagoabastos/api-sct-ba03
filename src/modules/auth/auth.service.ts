@@ -65,10 +65,9 @@ export class AuthService {
     return mensagemPadrao;
   }
 
-  async login(dto: LoginDto) {
-    const emailNormalizado = dto.email.trim().toLowerCase();
-    const usuario = await this.prisma.usuario.findUnique({
-      where: { email: emailNormalizado },
+  private async buscarUsuarioComPermissoes(where: { id: number } | { email: string }) {
+    return this.prisma.usuario.findUnique({
+      where,
       include: {
         tipoUsuario: {
           include: {
@@ -80,27 +79,13 @@ export class AuthService {
         congregacao: true,
       },
     });
+  }
 
-    if (!usuario || !usuario.senha) {
-      throw new UnauthorizedException('Credenciais inválidas');
-    }
-
-    // Validação de expiração da senha temporária (15 minutos)
-    if (usuario.senhaCreate) {
-      const diferencaMs = Date.now() - new Date(usuario.senhaCreate).getTime();
-      const limite15MinMs = 15 * 60 * 1000;
-      if (diferencaMs > limite15MinMs) {
-        throw new UnauthorizedException(
-          'Código de acesso expirado. Solicite um novo código por e-mail.',
-        );
-      }
-    }
-
-    const senhaValida = await bcrypt.compare(dto.senha, usuario.senha);
-    if (!senhaValida) {
-      throw new UnauthorizedException('Credenciais inválidas');
-    }
-
+  private gerarRespostaAutenticacao(
+    usuario: NonNullable<
+      Awaited<ReturnType<AuthService['buscarUsuarioComPermissoes']>>
+    >,
+  ) {
     const permissoes = usuario.tipoUsuario.permissoes.map(
       (p) => p.permissao.nome,
     );
@@ -129,44 +114,57 @@ export class AuthService {
     };
   }
 
-  async me(userId: number) {
-    const usuario = await this.prisma.usuario.findUnique({
-      where: { id: userId },
-      include: {
-        tipoUsuario: {
-          include: {
-            permissoes: {
-              include: { permissao: true },
-            },
-          },
-        },
-        congregacao: true,
-      },
+  async login(dto: LoginDto) {
+    const emailNormalizado = dto.email.trim().toLowerCase();
+    const usuario = await this.buscarUsuarioComPermissoes({
+      email: emailNormalizado,
     });
+
+    if (!usuario || !usuario.senha) {
+      throw new UnauthorizedException('Credenciais inválidas');
+    }
+
+    // Validação de expiração da senha temporária (15 minutos)
+    if (usuario.senhaCreate) {
+      const diferencaMs = Date.now() - new Date(usuario.senhaCreate).getTime();
+      const limite15MinMs = 15 * 60 * 1000;
+      if (diferencaMs > limite15MinMs) {
+        throw new UnauthorizedException(
+          'Código de acesso expirado. Solicite um novo código por e-mail.',
+        );
+      }
+    }
+
+    const senhaValida = await bcrypt.compare(dto.senha, usuario.senha);
+    if (!senhaValida) {
+      throw new UnauthorizedException('Credenciais inválidas');
+    }
+
+    return this.gerarRespostaAutenticacao(usuario);
+  }
+
+  async refresh(userId: number) {
+    const usuario = await this.buscarUsuarioComPermissoes({ id: userId });
 
     if (!usuario) {
       throw new UnauthorizedException('Usuário não encontrado');
     }
 
-    const permissoes = usuario.tipoUsuario.permissoes.map(
-      (p) => p.permissao.nome,
-    );
+    return this.gerarRespostaAutenticacao(usuario);
+  }
 
-    const { senha, tipoUsuario, ...dadosUsuario } = usuario;
-    const { permissoes: _, ...tipoUsuarioSemPermissoes } = tipoUsuario;
+  async me(userId: number) {
+    const usuario = await this.buscarUsuarioComPermissoes({ id: userId });
 
-    const payload = {
-      sub: usuario.id,
-      email: usuario.email,
-      tipoUsuarioId: usuario.tipoUsuarioId,
-      permissoes,
-    };
+    if (!usuario) {
+      throw new UnauthorizedException('Usuário não encontrado');
+    }
 
-    const access_token = this.jwtService.sign(payload);
+    const { access_token, usuario: dadosUsuario, permissoes } =
+      this.gerarRespostaAutenticacao(usuario);
 
     return {
       ...dadosUsuario,
-      tipoUsuario: tipoUsuarioSemPermissoes,
       permissoes,
       access_token,
     };
